@@ -58,9 +58,9 @@ export default function CalendarPage() {
     queryFn: () => api.get<{ slots: AvailabilitySlot[] }>("/calendar/availability", { from, to }),
   });
 
-  const meetings = useQuery<MeetingDto[]>({
+  const meetings = useQuery<Paginated<MeetingDto>>({
     queryKey: ["meetings", from],
-    queryFn: () => api.get<MeetingDto[]>("/meetings", { from, to }),
+    queryFn: () => api.get<Paginated<MeetingDto>>("/meetings", { from, to }),
   });
 
   const leads = useQuery<Paginated<LeadCard>>({
@@ -89,7 +89,7 @@ export default function CalendarPage() {
     dayStart.setHours(0, 0, 0, 0);
     const dayEnd = new Date(dayStart);
     dayEnd.setDate(dayEnd.getDate() + 1);
-    return (meetings.data ?? []).filter((meeting) => {
+    return (meetings.data?.items ?? []).filter((meeting) => {
       const start = new Date(meeting.startAt);
       return start >= dayStart && start < dayEnd;
     });
@@ -187,13 +187,13 @@ export default function CalendarPage() {
             <Skeleton className="h-16 w-full" />
           ) : meetings.isError ? (
             <p className="text-sm text-destructive">Could not load meetings.</p>
-          ) : (meetings.data ?? []).length === 0 ? (
+          ) : (meetings.data?.items ?? []).length === 0 ? (
             <p className="py-4 text-center text-sm text-muted-foreground">
               No meetings in this week.
             </p>
           ) : (
             <ul className="space-y-2">
-              {(meetings.data ?? []).map((meeting) => (
+              {(meetings.data?.items ?? []).map((meeting) => (
                 <li
                   key={meeting.id}
                   className="flex flex-wrap items-center justify-between gap-2 rounded-md border p-3 text-sm"

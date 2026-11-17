@@ -29,7 +29,7 @@ import {
 import { DecideDialog } from "@/components/shared/confirm-dialog";
 import { ApiError, api } from "@/lib/api";
 import { usePermissions } from "@/lib/use-permissions";
-import type { ApprovalCard, ApprovalDecision, ApprovalDetail } from "@/lib/types";
+import type { ApprovalCard, ApprovalDecision, ApprovalDetail, Paginated } from "@/lib/types";
 import { formatDate, titleCase } from "@/lib/utils";
 
 export default function ApprovalsPage() {
@@ -44,9 +44,9 @@ export default function ApprovalsPage() {
   } | null>(null);
   const [detailId, setDetailId] = React.useState<string | null>(null);
 
-  const approvals = useQuery<ApprovalCard[]>({
+  const approvals = useQuery<Paginated<ApprovalCard>>({
     queryKey: ["approvals", tab],
-    queryFn: () => api.get<ApprovalCard[]>("/approvals", { status: tab }),
+    queryFn: () => api.get<Paginated<ApprovalCard>>("/approvals", { status: tab }),
   });
 
   const decide = useMutation({
@@ -71,7 +71,7 @@ export default function ApprovalsPage() {
     },
   });
 
-  const items = approvals.data ?? [];
+  const items = approvals.data?.items ?? [];
 
   return (
     <div className="space-y-6">

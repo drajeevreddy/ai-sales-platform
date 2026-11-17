@@ -15,7 +15,7 @@ import { Select } from "@/components/ui/select";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ApiError, api } from "@/lib/api";
 import { usePermissions } from "@/lib/use-permissions";
-import type { ConversationCard, ConversationDetail } from "@/lib/types";
+import type { ConversationCard, ConversationDetail, Paginated } from "@/lib/types";
 import { cn, formatDate, formatTime, titleCase } from "@/lib/utils";
 
 const CHANNELS = ["EMAIL", "LINKEDIN", "SMS", "VOICE"] as const;
@@ -38,10 +38,10 @@ export default function ConversationsPage() {
     return () => clearTimeout(timer);
   }, [searchInput]);
 
-  const conversations = useQuery<ConversationCard[]>({
+  const conversations = useQuery<Paginated<ConversationCard>>({
     queryKey: ["conversations", { channel, status, search }],
     queryFn: () =>
-      api.get<ConversationCard[]>("/conversations", {
+      api.get<Paginated<ConversationCard>>("/conversations", {
         channel: channel || undefined,
         status: status || undefined,
         q: search || undefined,
@@ -50,7 +50,7 @@ export default function ConversationsPage() {
 
   // Auto-select the first conversation when the list loads/changes.
   React.useEffect(() => {
-    const items = conversations.data ?? [];
+    const items = conversations.data?.items ?? [];
     if (items.length > 0 && (!selectedId || !items.some((c) => c.id === selectedId))) {
       setSelectedId(items[0]?.id ?? null);
     }
@@ -100,7 +100,7 @@ export default function ConversationsPage() {
     },
   });
 
-  const items = conversations.data ?? [];
+  const items = conversations.data?.items ?? [];
 
   return (
     <div className="space-y-4">

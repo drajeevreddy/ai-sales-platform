@@ -13,7 +13,7 @@ import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Select } from "@/components/ui/select";
 import { api } from "@/lib/api";
-import type { AnalyticsOverview, TimeSeriesPoint, ApprovalCard, WorkflowCard } from "@/lib/types";
+import type { AnalyticsOverview, TimeSeriesPoint, ApprovalCard, WorkflowCard, Paginated } from "@/lib/types";
 import { formatNumber, formatPercent, formatDate, titleCase } from "@/lib/utils";
 
 type SeriesMetric = "leads" | "messages" | "calls";
@@ -46,14 +46,14 @@ export default function OverviewPage() {
       }),
   });
 
-  const approvals = useQuery<ApprovalCard[]>({
+  const approvals = useQuery<Paginated<ApprovalCard>>({
     queryKey: ["approvals", "PENDING"],
-    queryFn: () => api.get<ApprovalCard[]>("/approvals", { status: "PENDING" }),
+    queryFn: () => api.get<Paginated<ApprovalCard>>("/approvals", { status: "PENDING" }),
   });
 
-  const workflows = useQuery<WorkflowCard[]>({
+  const workflows = useQuery<Paginated<WorkflowCard>>({
     queryKey: ["workflows", "RUNNING"],
-    queryFn: () => api.get<WorkflowCard[]>("/workflows", { status: "RUNNING" }),
+    queryFn: () => api.get<Paginated<WorkflowCard>>("/workflows", { status: "RUNNING" }),
   });
 
   const data = overview.data;
@@ -205,12 +205,12 @@ export default function OverviewPage() {
                   <p className="text-sm text-muted-foreground">
                     Could not load approvals.
                   </p>
-                ) : (approvals.data ?? []).length === 0 ? (
+                ) : (approvals.data?.items ?? []).length === 0 ? (
                   <p className="py-4 text-center text-sm text-muted-foreground">
                     Nothing awaiting approval.
                   </p>
                 ) : (
-                  (approvals.data ?? []).slice(0, 5).map((approval) => (
+                  (approvals.data?.items ?? []).slice(0, 5).map((approval) => (
                     <div
                       key={approval.id}
                       className="rounded-md border p-3 text-sm"
@@ -254,12 +254,12 @@ export default function OverviewPage() {
                   <p className="text-sm text-muted-foreground">
                     Could not load workflows.
                   </p>
-                ) : (workflows.data ?? []).length === 0 ? (
+                ) : (workflows.data?.items ?? []).length === 0 ? (
                   <p className="py-4 text-center text-sm text-muted-foreground">
                     No running workflows. Start one from a lead or an agent.
                   </p>
                 ) : (
-                  (workflows.data ?? []).slice(0, 5).map((workflow) => (
+                  (workflows.data?.items ?? []).slice(0, 5).map((workflow) => (
                     <Link
                       key={workflow.id}
                       href={`/workflows/${workflow.id}`}
