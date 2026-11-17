@@ -1,0 +1,28 @@
+{
+  "name": "ai-sales-platform",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "pnpm@12.21.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "pnpm -r build",
+    "typecheck": "pnpm -r build && pnpm -r typecheck",
+    "lint": "eslint apps packages --ext .ts",
+    "test": "pnpm --filter @platform/api test",
+    "test:unit": "pnpm --filter @platform/api test:unit",
+    "test:e2e": "pnpm db:test:setup && pnpm --filter @platform/api test:e2e",
+    "db:up": "docker compose up -d postgres redis",
+    "db:down": "docker compose down",
+    "db:migrate": "pnpm --filter @platform/db migrate",
+    "db:rls": "pnpm --filter @platform/db rls:apply",
+    "db:test:setup": "DATABASE_URL=postgresql://app_owner:app_owner@localhost:5432/ai_sales_test?schema=public DATABASE_RLS_URL=postgresql://app_owner:app_owner@localhost:5432/ai_sales_test?schema=public pnpm --filter @platform/db test:setup"
+  },
+  "devDependencies": {
+    "eslint": "^9.39.5",
+    "eslint-config-prettier": "^9.1.2",
+    "typescript": "^5.7.3",
+    "typescript-eslint": "^8.72.2"
+  }
+}
