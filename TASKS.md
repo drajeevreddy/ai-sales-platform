@@ -374,3 +374,23 @@ Add a dated entry after each engineering session:
   - Phase 9: load tests, alerting dashboards, staging deploy, MFA, backup/restore drill,
     India legal review pack (DPDP/TRAI/DLT).
 
+---
+
+### 2026-11-17 — Session 3 (demo identity provider)
+- Completed:
+  - `pnpm db:seed:demo` — idempotent demo seed: demo@aisales.test / Demo!Passphrase42,
+    OWNER of "Demo Growth Labs" (GROWTH plan) with clearly-labelled DEMO DATA: 6 leads
+    (+ scores, activities, consent records, one suppressed), template + list + campaign
+    with a PENDING approval, 2 conversations, 2 sandbox voice calls (+ transcripts,
+    qualification, events), a booked meeting, open + won deals, tasks, usage records,
+    knowledge doc, notifications, audit entries, and a COMPLETED funnel execution with events.
+  - Login page: working "Use the demo account" button (labels the data as demo).
+- Tests/checks:
+  - Seed runs clean and is re-runnable (resets the demo org each time).
+  - Verified via web proxy: demo login 200 → org auto-selected → 6 leads visible,
+    meeting listed; analytics show demo figures; 1 pending approval in the inbox.
+  - Root lint clean; web build clean.
+- Known issues: demo data exists only in the dev database; test DB unaffected.
+- Credentials/setup pending: none for the demo itself.
+- Next tasks: unchanged from Session 2.
+

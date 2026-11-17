@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { Loader2 } from "lucide-react";
+import { Loader2, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -35,12 +35,13 @@ function LoginForm() {
     register,
     handleSubmit,
     formState: { errors, isSubmitting },
+    setValue,
   } = useForm<LoginForm>({
     resolver: zodResolver(loginSchema),
     defaultValues: { email: "", password: "" },
   });
 
-  async function onSubmit(values: LoginForm): Promise<void> {
+  async function signIn(values: LoginForm): Promise<void> {
     setServerError(null);
     try {
       await api.post("/auth/login", values);
@@ -55,6 +56,17 @@ function LoginForm() {
           : "Could not sign in. Please try again.";
       setServerError(message);
     }
+  }
+
+  async function onSubmit(values: LoginForm): Promise<void> {
+    await signIn(values);
+  }
+
+  async function demoLogin(): Promise<void> {
+    const values = { email: "demo@aisales.test", password: "Demo!Passphrase42" };
+    setValue("email", values.email);
+    setValue("password", values.password);
+    await signIn(values);
   }
 
   return (
@@ -73,6 +85,22 @@ function LoginForm() {
               {serverError}
             </p>
           ) : null}
+          <button
+            type="button"
+            onClick={demoLogin}
+            disabled={isSubmitting}
+            title="Signs in to the pre-seeded demo organisation. Its data is clearly labelled as DEMO DATA."
+            className="flex w-full items-center justify-center gap-2 rounded-md border border-primary/30 bg-primary/5 px-3 py-2 text-sm font-medium text-primary transition-colors hover:bg-primary/10 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            <Sparkles className="h-4 w-4" aria-hidden="true" />
+            Use the demo account
+            <span className="text-xs text-muted-foreground">(pre-seeded demo data)</span>
+          </button>
+          <div className="flex items-center gap-3" role="separator" aria-label="or">
+            <span className="h-px flex-1 bg-border" />
+            <span className="text-xs text-muted-foreground">or sign in with your account</span>
+            <span className="h-px flex-1 bg-border" />
+          </div>
           <Field label="Email" htmlFor="login-email" error={errors.email?.message}>
             <Input
               id="login-email"

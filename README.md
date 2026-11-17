@@ -35,12 +35,24 @@ pnpm install
 pnpm db:up                      # PostgreSQL 16 (pgvector) + Redis 7 on localhost
 pnpm db:migrate                 # Prisma migrations (interactive, dev DB)
 pnpm db:rls                     # apply Row-Level Security policies + grants
+pnpm db:seed:demo               # optional: seeded demo identity + DEMO DATA org
 pnpm --filter @platform/api start:dev
 pnpm --filter web dev           # dashboard on http://localhost:3000 (proxies the API)
 # optional Python agent service:
 cd apps/agent-service && uv run uvicorn agent_service.main:app --port 8100
 # API: http://localhost:4000/api/v1  Swagger: http://localhost:4000/docs
 ```
+
+## Demo account
+
+`pnpm db:seed:demo` creates a fully-configured demo organisation (clearly labelled
+DEMO DATA — leads, consent records, sandbox calls, a booked meeting, deals, a pending
+campaign approval, and a completed funnel execution):
+
+- **Login page:** use the "Use the demo account" button, or
+- **Credentials:** `demo@aisales.test` / `Demo!Passphrase42`
+
+Re-running the seed resets the demo organisation to its initial state.
 
 ## Testing
 
