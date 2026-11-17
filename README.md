@@ -36,6 +36,9 @@ pnpm db:up                      # PostgreSQL 16 (pgvector) + Redis 7 on localhos
 pnpm db:migrate                 # Prisma migrations (interactive, dev DB)
 pnpm db:rls                     # apply Row-Level Security policies + grants
 pnpm --filter @platform/api start:dev
+pnpm --filter web dev           # dashboard on http://localhost:3000 (proxies the API)
+# optional Python agent service:
+cd apps/agent-service && uv run uvicorn agent_service.main:app --port 8100
 # API: http://localhost:4000/api/v1  Swagger: http://localhost:4000/docs
 ```
 

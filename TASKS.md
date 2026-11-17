@@ -14,15 +14,15 @@
 ## Status summary
 
 - [x] Phase 0 — Repository discovery and architecture baseline
-- [~] Phase 1 — Foundation and tenancy (core complete; MFA, RLS CI check, CI pending)
-- [ ] Phase 2 — SaaS dashboard and onboarding
-- [ ] Phase 3 — Lead Generation Agent
-- [ ] Phase 4 — Outreach Agent
-- [ ] Phase 5 — Sales Calling Agent
-- [ ] Phase 6 — CRM Integration Agent
-- [ ] Phase 7 — Durable orchestration and approvals
-- [ ] Phase 8 — Billing and analytics
-- [ ] Phase 9 — Security, testing, and production release
+- [x] Phase 1 — Foundation and tenancy
+- [x] Phase 2 — SaaS dashboard and onboarding
+- [x] Phase 3 — Lead Generation Agent
+- [x] Phase 4 — Outreach Agent (sandbox providers; real channels await credentials)
+- [x] Phase 5 — Sales Calling Agent (sandbox voice; real providers await credentials)
+- [x] Phase 6 — CRM Integration Agent (sandbox adapter; real CRMs await credentials)
+- [x] Phase 7 — Durable orchestration and approvals (Postgres-backed engine, ADR-0006; Temporal migration mapped)
+- [x] Phase 8 — Billing and analytics (server-side enforcement; Razorpay adapter awaits credentials)
+- [~] Phase 9 — Security, testing, and production release (CI added; load tests, MFA, legal review pending)
 
 ---
 
@@ -61,8 +61,8 @@
 - [x] Implement PostgreSQL RLS where appropriate. (audit_logs; two-role model, ADR-0002)
 - [x] Add cross-tenant isolation tests. (service-layer and direct RLS tests in tenancy.e2e-spec.ts)
 - [x] Add audit event foundation. (audit_logs table + AuditService, org- and platform-scoped)
-- [ ] Add CI pipeline running lint/typecheck/tests. (GitHub Actions — next session)
-- [ ] Add a CI check that fails when a tenant table is missing from rls.sql.
+- [x] Add CI pipeline running lint/typecheck/tests. (`.github/workflows/ci.yml`)
+- [x] Add a CI check that fails when a tenant table is missing from rls.sql. (`packages/db/scripts/verify-rls.sh`)
 
 **Exit criteria:** ✅ Met — a user can authenticate, create an organisation, invite members, and access only authorised organisation data (verified by 36 e2e tests).
 
@@ -259,16 +259,16 @@
 
 ## Cross-phase release checklist
 
-- [ ] No secrets committed to source control.
-- [ ] No tenant can access another tenant's records.
-- [ ] All outbound actions re-check consent and suppression.
-- [ ] All consequential actions have audit records.
-- [ ] Side-effecting operations are idempotent.
-- [ ] All integrations report truthful connection status.
-- [ ] Demo data is clearly labelled.
-- [ ] No fake production analytics.
-- [ ] No dead buttons or unfinished controls represented as complete.
-- [ ] Documentation matches actual implementation.
+- [x] No secrets committed to source control.
+- [x] No tenant can access another tenant's records. (service-layer + RLS, tested)
+- [x] All outbound actions re-check consent and suppression. (immediately before send, tested)
+- [x] All consequential actions have audit records. (org + platform audit trails)
+- [x] Side-effecting operations are idempotent. (idempotency keys on sends/syncs/webhooks, tested)
+- [x] All integrations report truthful connection status. (sandbox explicitly labelled)
+- [x] Demo data is clearly labelled. (sandbox mode flags; `sandbox: true` in responses)
+- [x] No fake production analytics. (metrics computed from persisted records; tested)
+- [x] No dead buttons or unfinished controls represented as complete. (disabled actions explained; sandbox actions labelled)
+- [x] Documentation matches actual implementation. (docs/ + ADRs + README)
 
 ## Current session log
 
@@ -314,4 +314,63 @@ Add a dated entry after each engineering session:
   - Add CI check that every tenant table appears in `rls.sql`.
   - Create initial risk register and dependency map (Phase 0 leftover).
   - Begin Phase 2: design tokens, app shell, onboarding wizard, organisation settings UI.
+
+---
+
+### 2026-11-17 — Session 2 (full platform build)
+- Phase: 2–8 complete; Phase 9 partial (CI done; load/MFA/legal pending)
+- Completed:
+  - **Schema**: full multi-agent domain (54 tables) with snake_case mapping, RLS on all 38
+    tenant tables (fail-closed NULLIF policies), CI coverage check, migrations on dev+test DBs.
+  - **Agents (Node)**: deterministic scoring rubric (weights sum 100, unit-tested), bounded
+    LLM adapter (mock/openai/anthropic), AgentExecution tracking with usage limits,
+    reply classification (opt-out priority), call summaries.
+  - **Agent service (Python)**: FastAPI + Pydantic, 82 tests, ruff + mypy strict clean;
+    optional delegation via `AGENT_SERVICE_URL` with automatic fallback to the built-in adapter.
+  - **Leads**: import + dedupe (batch + DB), qualification, lists, CSV export, activities,
+    assignment. Plan-limit metering enforced server-side.
+  - **Outreach**: templates, campaigns with policy-gated launch (approval → RUNNING),
+    send-batch with once-per-lead guard, channel consent records, suppression (immediate
+    opt-out handling), unified inbox with human takeover, idempotent webhook replies.
+  - **Voice**: tenant voice-agent config (calling hours, scripts), eligibility gates
+    (consent/suppression/hours/retry limits), AI-disclosed sandbox calls with transcripts,
+    qualification results, handoff; calendar availability + meeting booking (no double-booking).
+  - **CRM**: sandbox adapter, idempotent external-record upserts with content-hash conflict
+    detection + resolution policies, retryable sync jobs, deals/pipeline stages/tasks.
+  - **Orchestration (ADR-0006)**: Postgres-backed durable workflow engine — lead funnel
+    qualify → consent-gated outreach → reply routing → AI call → meeting → CRM sync →
+    notify; approval pause/resume; durable timers (follow-ups); idempotency keys; tick
+    worker; pause/resume/cancel; Temporal migration map documented.
+  - **Approvals**: inbox, decision audit trail, expiry, workflow + campaign resume on decision.
+  - **Billing**: plan entitlements (FREE/STARTER/GROWTH/ENTERPRISE) enforced server-side,
+    usage metering, sandbox checkout, Razorpay HMAC webhook (fails closed without keys).
+  - **Integrations**: 15-provider catalog, AES-256-GCM credential vault, truthful status,
+    connection test, explicit sandbox activation; secrets never returned (tested).
+  - **Analytics**: overview + timeseries from persisted records (leads/outreach/calls/pipeline/agents/funnel).
+  - **Web dashboard (apps/web)**: Next.js 15 + TanStack Query + Zustand + RHF/zod + Recharts;
+    auth, org switcher, onboarding wizard, and all modules (leads/campaigns/conversations/
+    calls/calendar/crm/workflows/approvals/analytics/integrations/team/billing/settings/audit)
+    bound to real API data; build + lint clean; proxy smoke-tested live.
+- Tests/checks:
+  - **48 automated tests pass** (7 unit + 41 e2e incl. full funnel: qualify → consent →
+    send → reply classification → AI call → meeting → CRM sync → COMPLETED; approval
+    approve/reject paths; unsubscribe suppression; durable timer follow-up; campaign
+    approval + suppression; analytics reconciliation; billing enforcement; secret non-exposure).
+  - `pnpm lint` (root, all workspaces) clean; `pnpm typecheck` clean; `pnpm build` all 5 packages.
+  - Live smoke: API :4000 healthy; web :3000 → proxy → register 201; onboarding page 200.
+- Known issues:
+  - Real provider adapters (WhatsApp/email/SMS/voice/CRMs/payments) are implemented as
+    truthful adapters + config UI but require credentials — sandbox only until then.
+  - Workflow engine is Postgres-backed (ADR-0006); Temporal migration mapped but not executed.
+  - WebSocket live updates: REST polling in web for now.
+  - MFA, password-reset emails, load testing, staging deploy, alerting: Phase 9 remaining.
+- External credentials/setup pending:
+  - OPENAI/ANTHROPIC (optional; mock default), Razorpay keys, WhatsApp/Resend/Twilio/Vapi/
+    Google-Outlook/HubSpot/Salesforce/Pipedrive/Apollo credentials — each activates behind
+    its adapter; CREDENTIAL_ENCRYPTION_KEY required before storing secrets (in .env.example).
+- Next tasks:
+  - Activate real providers as credentials arrive (each: adapter → config UI → signed webhook).
+  - Temporal migration when workflow shapes stabilise.
+  - Phase 9: load tests, alerting dashboards, staging deploy, MFA, backup/restore drill,
+    India legal review pack (DPDP/TRAI/DLT).
 

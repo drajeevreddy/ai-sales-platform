@@ -11,6 +11,19 @@ import { JwtAuthGuard } from "./auth/jwt-auth.guard";
 import { OrganisationGuard } from "./auth/organisation.guard";
 import { PermissionsGuard } from "./auth/permissions.guard";
 import { HttpExceptionFilter } from "./common/http-exception.filter";
+import { LlmModule } from "./llm/llm.module";
+import { UsageModule } from "./usage/usage.module";
+import { NotificationsModule } from "./notifications/notifications.module";
+import { AgentsModule } from "./agents/agents.module";
+import { BusinessModule } from "./business/business.module";
+import { LeadsModule } from "./leads/leads.module";
+import { OutreachModule } from "./outreach/outreach.module";
+import { VoiceModule } from "./voice/voice.module";
+import { CrmModule } from "./crm/crm.module";
+import { WorkflowsModule } from "./workflows/workflows.module";
+import { AnalyticsModule } from "./analytics/analytics.module";
+import { BillingModule } from "./billing/billing.module";
+import { IntegrationsModule } from "./integrations/integrations.module";
 
 @Module({
   imports: [
@@ -20,9 +33,24 @@ import { HttpExceptionFilter } from "./common/http-exception.filter";
       validate: parseEnv,
     }),
     ThrottlerModule.forRoot([{ ttl: 60_000, limit: 300 }]),
+    // Infrastructure
     PrismaModule,
+    LlmModule,
+    UsageModule,
+    NotificationsModule,
+    // Domain
     AuthModule,
     OrganisationsModule,
+    BusinessModule,
+    AgentsModule,
+    LeadsModule,
+    OutreachModule,
+    VoiceModule,
+    CrmModule,
+    WorkflowsModule,
+    AnalyticsModule,
+    BillingModule,
+    IntegrationsModule,
     HealthModule,
   ],
   providers: [

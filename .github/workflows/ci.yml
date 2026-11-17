@@ -1,0 +1,76 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s
+          --health-timeout 3s --health-retries 20
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping" --health-interval 5s
+          --health-timeout 3s --health-retries 20
+    env:
+      DATABASE_URL: postgresql://app_owner:app_owner@localhost:5432/ai_sales_test?schema=public
+      DATABASE_TENANT_URL: postgresql://app_user:app_user@localhost:5432/ai_sales_test?schema=public
+      CREDENTIAL_ENCRYPTION_KEY: ci-test-encryption-key-0123456789abcdef
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Provision databases and roles
+        run: |
+          psql "postgresql://postgres:postgres@localhost:5432/postgres" -c "CREATE DATABASE ai_sales_test" -c "CREATE DATABASE ai_sales_platform"
+          psql "postgresql://postgres:postgres@localhost:5432/ai_sales_test" -c "CREATE EXTENSION IF NOT EXISTS pgcrypto"
+          psql "postgresql://postgres:postgres@localhost:5432/postgres" -c "CREATE ROLE app_owner LOGIN PASSWORD 'app_owner' CREATEDB" -c "CREATE ROLE app_user LOGIN PASSWORD 'app_user'"
+          psql "postgresql://postgres:postgres@localhost:5432/ai_sales_test" -c "ALTER DATABASE ai_sales_test OWNER TO app_owner"
+      - name: Lint
+        run: pnpm lint
+      - name: Typecheck
+        run: pnpm typecheck
+      - name: Unit tests
+        run: pnpm test:unit
+      - name: RLS coverage check
+        working-directory: packages/db
+        run: |
+          pnpm exec prisma migrate deploy
+          bash scripts/apply-rls.sh
+          bash scripts/verify-rls.sh
+      - name: E2E tests
+        run: pnpm test:e2e
+
+  agent-service:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Agent service checks
+        working-directory: apps/agent-service
+        run: |
+          uv sync --frozen
+          uv run pytest
+          uv run ruff check .
+          uv run mypy src

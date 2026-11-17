@@ -11,7 +11,7 @@ export interface AuditEntry {
   action: string;
   resourceType?: string;
   resourceId?: string;
-  metadata?: Record<string, unknown>;
+  metadata?: unknown;
 }
 
 @Injectable()

@@ -1,5 +1,9 @@
 import { PrismaClient, Prisma } from "@prisma/client";
 
+// Re-export Prisma enums used across the platform so packages can import them
+// from @platform/db without a direct @prisma/client dependency.
+export { UsageMetric, AgentType, LeadStatus } from "@prisma/client";
+
 export { Prisma, PrismaClient };
 export type { Prisma as PrismaTypes } from "@prisma/client";
 
@@ -20,8 +24,13 @@ export async function withTenant<T>(
   organisationId: string,
   fn: (tx: TenantTx) => Promise<T>,
 ): Promise<T> {
-  return db.$transaction(async (tx) => {
-    await tx.$executeRaw`SELECT set_config('app.current_organization_id', ${organisationId}, true)`;
-    return fn(tx);
-  });
+  return db.$transaction(
+    async (tx) => {
+      await tx.$executeRaw`SELECT set_config('app.current_organization_id', ${organisationId}, true)`;
+      return fn(tx);
+    },
+    // Steps that wrap several round-trips (imports, syncs) need headroom;
+    // long-running LLM work must never run inside these transactions.
+    { maxWait: 5_000, timeout: 20_000 },
+  );
 }
