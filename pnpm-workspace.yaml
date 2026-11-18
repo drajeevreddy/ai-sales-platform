@@ -7,3 +7,5 @@ allowBuilds:
   '@prisma/client': true
   '@prisma/engines': true
   prisma: true
+  esbuild: true
+  '@scarf/scarf': false # telemetry postinstall — explicitly disabled, safe to ignore
