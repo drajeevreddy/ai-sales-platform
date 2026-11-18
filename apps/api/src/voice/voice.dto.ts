@@ -5,6 +5,9 @@ export class UpdateVoiceAgentDto {
   @IsOptional() @IsObject() qualificationScript?: Record<string, unknown>;
   @IsOptional() @IsObject() callingHours?: Record<string, unknown>;
   @IsOptional() @IsIn([true, false]) discloseAi?: boolean;
+  @IsOptional() @IsIn(["sandbox", "omnidim"]) provider?: string;
+  @IsOptional() @IsInt() @Min(1) agentId?: number;
+  @IsOptional() @IsInt() @Min(1) fromNumberId?: number;
 }
 
 export class CallDto {

@@ -23,14 +23,18 @@ export function StatCard({
   return (
     <Card className={className}>
       <CardContent className="p-5">
-        <p className="text-sm text-muted-foreground">{label}</p>
+        <p className="text-[12.5px] font-medium tracking-[0.01em] text-muted-foreground">
+          {label}
+        </p>
         {loading ? (
-          <Skeleton className="mt-2 h-8 w-24" />
+          <Skeleton className="mt-2.5 h-8 w-24" />
         ) : (
-          <p className="mt-1 text-2xl font-semibold tracking-tight">{value}</p>
+          <p className="mt-1.5 text-[1.65rem] font-semibold leading-none tracking-[-0.01em] tabular-nums">
+            {value}
+          </p>
         )}
         {hint && !loading ? (
-          <p className="mt-1 text-xs text-muted-foreground">{hint}</p>
+          <p className="mt-2.5 text-xs text-muted-foreground">{hint}</p>
         ) : null}
       </CardContent>
     </Card>

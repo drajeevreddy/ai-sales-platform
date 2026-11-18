@@ -327,6 +327,8 @@ function VoiceAgentConfigDialog({
   const [qualificationScript, setQualificationScript] = React.useState("");
   const [callingHours, setCallingHours] = React.useState("");
   const [discloseAi, setDiscloseAi] = React.useState(true);
+  const [provider, setProvider] = React.useState("sandbox");
+  const [agentId, setAgentId] = React.useState("");
 
   React.useEffect(() => {
     if (open && config) {
@@ -334,6 +336,9 @@ function VoiceAgentConfigDialog({
       setQualificationScript(config.qualificationScript ?? "");
       setCallingHours(config.callingHours ?? "");
       setDiscloseAi(config.discloseAi);
+      setProvider(config.provider ?? "sandbox");
+      const providerConfig = (config.providerConfig ?? {}) as Record<string, unknown>;
+      setAgentId(typeof providerConfig.agentId === "number" ? String(providerConfig.agentId) : "");
     }
   }, [open, config]);
 
@@ -344,6 +349,10 @@ function VoiceAgentConfigDialog({
         qualificationScript: qualificationScript || undefined,
         callingHours: callingHours || undefined,
         discloseAi,
+        provider,
+        ...(provider === "omnidim" && agentId.trim()
+          ? { agentId: Number(agentId.trim()) }
+          : {}),
       }),
     onSuccess: () => {
       toast.success("Voice agent settings saved");
@@ -365,6 +374,36 @@ function VoiceAgentConfigDialog({
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4">
+          <Field
+            label="Voice provider"
+            htmlFor="va-provider"
+            hint="Sandbox simulates the full call lifecycle. OmniDimension places real AI voice calls once its API key is connected under Integrations."
+          >
+            <select
+              id="va-provider"
+              value={provider}
+              onChange={(event) => setProvider(event.target.value)}
+              className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
+            >
+              <option value="sandbox">Sandbox (simulated calls)</option>
+              <option value="omnidim">OmniDimension (real AI voice calls)</option>
+            </select>
+          </Field>
+          {provider === "omnidim" ? (
+            <Field
+              label="OmniDimension agent ID"
+              htmlFor="va-agent-id"
+              hint="The numeric agent ID from your OmniDimension dashboard."
+            >
+              <Input
+                id="va-agent-id"
+                inputMode="numeric"
+                value={agentId}
+                onChange={(event) => setAgentId(event.target.value)}
+                placeholder="158910"
+              />
+            </Field>
+          ) : null}
           <Field label="Display name" htmlFor="va-name">
             <Input
               id="va-name"

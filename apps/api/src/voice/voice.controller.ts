@@ -40,7 +40,22 @@ export class VoiceController {
     @Body() dto: UpdateVoiceAgentDto,
     @Req() req: Request,
   ) {
-    return { data: await this.voice.updateConfig(m.organisationId, user.id, dto, this.meta(req)) };
+    return {
+      data: await this.voice.updateConfig(
+        m.organisationId,
+        user.id,
+        {
+          displayName: dto.displayName,
+          qualificationScript: dto.qualificationScript,
+          callingHours: dto.callingHours,
+          discloseAi: dto.discloseAi,
+          provider: dto.provider,
+          agentId: dto.agentId,
+          fromNumberId: dto.fromNumberId,
+        },
+        this.meta(req),
+      ),
+    };
   }
 
   @Post("calls")

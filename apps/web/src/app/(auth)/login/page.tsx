@@ -46,7 +46,7 @@ function LoginForm() {
     try {
       await api.post("/auth/login", values);
       toast.success("Signed in");
-      router.replace("/");
+      router.replace("/dashboard");
     } catch (error) {
       const message =
         error instanceof ApiError

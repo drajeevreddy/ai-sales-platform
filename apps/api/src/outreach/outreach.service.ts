@@ -468,7 +468,7 @@ export class OutreachService {
     // LLM classification intentionally runs OUTSIDE any DB transaction.
     const resolved = await withTenant(this.tenant, orgId, async (tx) => {
       const existingEvent = await tx.webhookEvent.findUnique({
-        where: { source_externalId: { source, externalId: input.externalId } },
+        where: { organisationId_source_externalId: { organisationId: orgId, source, externalId: input.externalId } },
       });
       if (existingEvent?.processedAt) return { duplicate: true as const };
       const email = input.from.trim().toLowerCase();
@@ -487,7 +487,7 @@ export class OutreachService {
       // Store the unprocessable webhook event for operator visibility.
       await withTenant(this.tenant, orgId, (tx) =>
         tx.webhookEvent.upsert({
-          where: { source_externalId: { source, externalId: input.externalId } },
+          where: { organisationId_source_externalId: { organisationId: orgId, source, externalId: input.externalId } },
           create: {
             organisationId: orgId,
             source,
@@ -523,7 +523,7 @@ export class OutreachService {
         },
       });
       await tx.webhookEvent.upsert({
-        where: { source_externalId: { source, externalId: input.externalId } },
+        where: { organisationId_source_externalId: { organisationId: orgId, source, externalId: input.externalId } },
         create: {
           organisationId: orgId,
           source,

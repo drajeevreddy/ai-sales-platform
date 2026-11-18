@@ -58,3 +58,19 @@ outputs are labelled `sandbox: true` in API responses.
 - Every agent run is recorded in `agent_executions` (+ logs) with tokens and status, and
   counted against plan limits.
 - Mock provider is deterministic → integration tests are stable and CI needs no API keys.
+
+## Voice providers
+
+Two interchangeable voice paths behind the same eligibility gates:
+
+- **Sandbox** (default): simulated full-lifecycle calls, clearly labelled — the whole
+  funnel is testable with zero credentials.
+- **OmniDimension** (real): dispatches via `POST /calls/dispatch` (Bearer key stored
+  encrypted in the credential vault) and completes via OmniDimension's post-call
+  webhook. OmniDimension does not sign webhook payloads, so authenticity is enforced
+  with a per-organisation secret token in the webhook URL path plus org+call-record
+  validation; events are stored idempotently. Requires `APP_BASE_URL` so the platform
+  can register a reachable webhook URL. Summary, full conversation (transcript),
+  extracted variables, and sentiment from the payload land on the call record;
+  qualification answers are persisted when provided. The funnel defers meeting
+  booking for real-provider calls until the webhook reports completion.

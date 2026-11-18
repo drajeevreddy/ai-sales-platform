@@ -844,6 +844,8 @@ model VoiceAgent {
   qualificationScript Json? @map("qualification_script")
   discloseAi     Boolean  @default(true) @map("disclose_ai")
   callingHours   Json?    @map("calling_hours")
+  /// Provider-specific settings: { agentId, fromNumberId, webhookToken }.
+  providerConfig Json?    @map("provider_config")
   createdAt      DateTime @default(now()) @map("created_at")
   updatedAt      DateTime @updatedAt @map("updated_at")
 
@@ -1307,7 +1309,10 @@ model WebhookEvent {
 
   organisation Organisation? @relation(fields: [organisationId], references: [id], onDelete: Cascade)
 
-  @@unique([source, externalId])
+  // Dedupe per organisation: platform events (organisation_id NULL) keep the
+  // composite index without org scoping (NULLs are not deduped by Postgres).
+  @@unique([organisationId, source, externalId])
+  @@index([organisationId, receivedAt(sort: Desc)])
   @@map("webhook_events")
 }
 

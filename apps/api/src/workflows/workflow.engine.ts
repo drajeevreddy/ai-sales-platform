@@ -379,6 +379,12 @@ export class WorkflowEngine implements OnModuleInit, OnApplicationBootstrap {
       case "make_call": {
         try {
           const call = await this.voice.startCall(orgId, null, leadId, { ipAddress: undefined, userAgent: "workflow-engine" });
+          if (call.status !== "COMPLETED") {
+            // Real provider (e.g. OmniDimension): the call is dispatched and its
+            // outcome arrives via webhook. Meeting booking is deferred — it is
+            // offered from the call detail once the conversation completes.
+            return { next: "crm_sync", contextPatch: { callId: call.callId, callDispatched: true } };
+          }
           return { next: "book_meeting", contextPatch: { callId: call.callId } };
         } catch (err) {
           const message = err instanceof Error ? err.message : String(err);

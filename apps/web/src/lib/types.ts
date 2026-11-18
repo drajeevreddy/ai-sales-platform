@@ -228,10 +228,14 @@ export interface ConversationDetail extends ConversationCard {
 // Voice calls ----------------------------------------------------------------
 
 export interface VoiceAgentConfig {
-  displayName: string;
+  displayName: string | null;
   qualificationScript: string | null;
   callingHours: string | null;
   discloseAi: boolean;
+  provider?: string;
+  providerConfig?: Record<string, unknown> | null;
+  status?: string;
+  sandbox?: boolean;
 }
 
 export interface CallCard {

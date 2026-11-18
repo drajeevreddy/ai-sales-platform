@@ -14,6 +14,13 @@ const PROVIDER_CATALOG: { providerType: ProviderType; provider: string; name: st
   { providerType: "WHATSAPP", provider: "whatsapp_cloud", name: "WhatsApp Business Cloud", secrets: ["accessToken", "appSecret"], configFields: ["phoneNumberId", "wabaId"] },
   { providerType: "SMS", provider: "twilio", name: "Twilio SMS", secrets: ["accountSid", "authToken"], configFields: ["fromNumber"] },
   { providerType: "VOICE", provider: "vapi", name: "Vapi", secrets: ["apiKey"], configFields: ["assistantId"] },
+  {
+    providerType: "VOICE",
+    provider: "omnidim",
+    name: "OmniDimension",
+    secrets: ["apiKey"],
+    configFields: ["notes"],
+  },
   { providerType: "VOICE", provider: "twilio_voice", name: "Twilio Voice", secrets: ["accountSid", "authToken"], configFields: ["fromNumber"] },
   { providerType: "CALENDAR", provider: "google", name: "Google Calendar", secrets: ["refreshToken"], configFields: ["calendarId"] },
   { providerType: "CALENDAR", provider: "outlook", name: "Microsoft Outlook", secrets: ["refreshToken"], configFields: ["calendarId"] },
