@@ -12,7 +12,7 @@ import { ApiOperation, ApiTags } from "@nestjs/swagger";
 import { Throttle } from "@nestjs/throttler";
 import type { Request, Response } from "express";
 import { AuthService } from "./auth.service";
-import { LoginDto, RegisterDto, RefreshDto } from "./auth.dto";
+import { LoginDto, RegisterDto, RefreshDto, MfaCodeDto, MfaLoginDto, PasswordResetRequestDto, PasswordResetDto, DeleteAccountDto, ChangePasswordDto } from "./auth.dto";
 import { TokenService } from "./token.service";
 import {
   CurrentUser,
@@ -82,11 +82,95 @@ export class AuthController {
   @Throttle({ default: { limit: 20, ttl: 60_000 } })
   @HttpCode(200)
   @Post("login")
-  @ApiOperation({ summary: "Authenticate and start a session" })
+  @ApiOperation({ summary: "Authenticate and start a session (MFA challenge when enabled)" })
   async login(@Body() dto: LoginDto, @Req() req: Request, @Res({ passthrough: true }) res: Response) {
     const result = await this.auth.login(dto, extractRequestMeta(req));
+    if ("mfaRequired" in result) {
+      // No session cookies are set until the second factor succeeds.
+      return { data: { mfaRequired: true, challengeToken: result.challengeToken } };
+    }
     this.setAuthCookies(res, result.accessToken, result.refreshToken);
     return { data: { user: result.user, accessToken: result.accessToken } };
+  }
+
+  @Public()
+  @Throttle({ default: { limit: 20, ttl: 60_000 } })
+  @HttpCode(200)
+  @Post("mfa/login")
+  @ApiOperation({ summary: "Complete login with a TOTP or recovery code" })
+  async mfaLogin(@Body() dto: MfaLoginDto, @Req() req: Request, @Res({ passthrough: true }) res: Response) {
+    const result = await this.auth.mfaLogin(dto.challengeToken, dto.code, extractRequestMeta(req));
+    this.setAuthCookies(res, result.accessToken, result.refreshToken);
+    return { data: { user: result.user, accessToken: result.accessToken } };
+  }
+
+  @Throttle({ default: { limit: 20, ttl: 60_000 } })
+  @Post("mfa/enroll")
+  @ApiOperation({ summary: "Begin TOTP enrollment (returns a secret once)" })
+  async mfaEnroll(@CurrentUser() user: { id: string }) {
+    return { data: await this.auth.mfaEnroll(user.id) };
+  }
+
+  @HttpCode(200)
+  @Post("mfa/enable")
+  async mfaEnable(@CurrentUser() user: { id: string }, @Body() dto: MfaCodeDto) {
+    return { data: await this.auth.mfaEnable(user.id, dto.code) };
+  }
+
+  @HttpCode(200)
+  @Post("mfa/disable")
+  async mfaDisable(@CurrentUser() user: { id: string }, @Body() dto: MfaCodeDto) {
+    return { data: await this.auth.mfaDisable(user.id, dto.code) };
+  }
+
+  @Public()
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @HttpCode(200)
+  @Post("password-reset/request")
+  @ApiOperation({ summary: "Request a password reset (sandbox token when no email provider is configured)" })
+  async requestReset(@Body() dto: PasswordResetRequestDto) {
+    return { data: await this.auth.requestPasswordReset(dto.email) };
+  }
+
+  @Public()
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @HttpCode(200)
+  @Post("password-reset/confirm")
+  async confirmReset(@Body() dto: PasswordResetDto) {
+    return { data: await this.auth.resetPassword(dto.token, dto.newPassword) };
+  }
+
+  @HttpCode(200)
+  @Post("password/change")
+  @ApiOperation({ summary: "Change the signed-in user's password (other sessions are revoked)" })
+  async changePassword(
+    @CurrentUser() user: { id: string },
+    @Req() req: Request,
+    @Body() dto: ChangePasswordDto,
+  ) {
+    return {
+      data: await this.auth.changePassword(
+        user.id,
+        req.sessionId,
+        dto.currentPassword,
+        dto.newPassword,
+        extractRequestMeta(req),
+      ),
+    };
+  }
+
+  @HttpCode(200)
+  @Post("account/delete")
+  @ApiOperation({ summary: "Anonymise and disable your account (ownership must be transferred first)" })
+  async deleteAccount(
+    @CurrentUser() user: { id: string },
+    @Body() dto: DeleteAccountDto,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const result = await this.auth.deleteAccount(user.id, dto.password, extractRequestMeta(req));
+    this.clearAuthCookies(res);
+    return { data: result };
   }
 
   @Public()

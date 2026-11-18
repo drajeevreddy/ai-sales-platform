@@ -102,8 +102,8 @@ describe("RBAC enforcement (e2e)", () => {
       .get(`${API}/organisations/current/members`)
       .set(orgScoped(member, orgId).header);
     const viewerMember = membersRes.body.data.find(
-      (m: { user: { email: string }; role: string }) =>
-        m.user.email === viewer.user.email && m.role === "VIEWER",
+      (m: { email: string; role: string }) =>
+        m.email === viewer.user.email && m.role === "VIEWER",
     );
     expect(viewerMember).toBeDefined();
 
@@ -119,8 +119,8 @@ describe("RBAC enforcement (e2e)", () => {
       .get(`${API}/organisations/current/members`)
       .set(orgScoped(admin, orgId).header);
     const memberRow = membersRes.body.data.find(
-      (m: { user: { email: string }; role: string }) =>
-        m.user.email === member.user.email && m.role === "MEMBER",
+      (m: { email: string; role: string }) =>
+        m.email === member.user.email && m.role === "MEMBER",
     );
     const res = await request(app.getHttpServer())
       .patch(`${API}/organisations/current/members/${memberRow.id}`)
@@ -251,7 +251,7 @@ describe("RBAC enforcement (e2e)", () => {
       .get(`${API}/organisations/current/members`)
       .set(orgScoped(owner, orgId).header);
     const targetRow = membersRes.body.data.find(
-      (m: { user: { email: string } }) => m.user.email === target.user.email,
+      (m: { email: string }) => m.email === target.user.email,
     );
     const rm = await request(app.getHttpServer())
       .delete(`${API}/organisations/current/members/${targetRow.id}`)

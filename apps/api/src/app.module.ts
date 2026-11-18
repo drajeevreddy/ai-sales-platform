@@ -12,9 +12,11 @@ import { OrganisationGuard } from "./auth/organisation.guard";
 import { PermissionsGuard } from "./auth/permissions.guard";
 import { HttpExceptionFilter } from "./common/http-exception.filter";
 import { LlmModule } from "./llm/llm.module";
+import { CommonModule } from "./common/common.module";
 import { UsageModule } from "./usage/usage.module";
 import { NotificationsModule } from "./notifications/notifications.module";
 import { AgentsModule } from "./agents/agents.module";
+import { RbacModule } from "./rbac/rbac.module";
 import { BusinessModule } from "./business/business.module";
 import { LeadsModule } from "./leads/leads.module";
 import { OutreachModule } from "./outreach/outreach.module";
@@ -24,6 +26,8 @@ import { WorkflowsModule } from "./workflows/workflows.module";
 import { AnalyticsModule } from "./analytics/analytics.module";
 import { BillingModule } from "./billing/billing.module";
 import { IntegrationsModule } from "./integrations/integrations.module";
+import { EventsModule } from "./events/events.module";
+import { TelemetryModule } from "./telemetry/telemetry.module";
 
 @Module({
   imports: [
@@ -36,6 +40,9 @@ import { IntegrationsModule } from "./integrations/integrations.module";
     // Infrastructure
     PrismaModule,
     LlmModule,
+    CommonModule,
+    TelemetryModule,
+    EventsModule,
     UsageModule,
     NotificationsModule,
     // Domain
@@ -43,6 +50,7 @@ import { IntegrationsModule } from "./integrations/integrations.module";
     OrganisationsModule,
     BusinessModule,
     AgentsModule,
+    RbacModule,
     LeadsModule,
     OutreachModule,
     VoiceModule,

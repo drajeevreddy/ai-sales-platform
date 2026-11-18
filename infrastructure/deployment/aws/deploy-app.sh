@@ -48,7 +48,8 @@ set -a; source "$SECRETS_FILE"; set +a
 # ---------------------------------------------------------------------------
 echo "==> Uploading to $REMOTE..."
 $SCP "$TARBALL" "$REMOTE:/tmp/app.tar.gz"
-$SCP "$DEPLOY_DIR/aisales-api.service" "$DEPLOY_DIR/aisales-web.service" "$REMOTE:/tmp/"
+$SCP "$DEPLOY_DIR/aisales-api.service" "$DEPLOY_DIR/aisales-web.service" \
+  "$DEPLOY_DIR/aisales-purge.service" "$DEPLOY_DIR/aisales-purge.timer" "$REMOTE:/tmp/"
 
 # ---------------------------------------------------------------------------
 # 3. Extract + write environment (secrets generated ON the box)
@@ -153,10 +154,14 @@ $SSH "$REMOTE" bash -s <<'REMOTE_SERVICES'
 set -euo pipefail
 sudo mv /tmp/aisales-api.service /etc/systemd/system/aisales-api.service
 sudo mv /tmp/aisales-web.service /etc/systemd/system/aisales-web.service
+sudo mv /tmp/aisales-purge.service /etc/systemd/system/aisales-purge.service
+sudo mv /tmp/aisales-purge.timer /etc/systemd/system/aisales-purge.timer
 sudo systemctl daemon-reload
 sudo systemctl enable --now aisales-api
 sleep 4
 sudo systemctl enable --now aisales-web
+# Daily deletion-purge job (14-day grace period; see aisales-purge.timer).
+sudo systemctl enable --now aisales-purge.timer
 sudo systemctl reload nginx
 sleep 4
 echo "api: $(curl -s http://localhost:4000/api/v1/health || true)"

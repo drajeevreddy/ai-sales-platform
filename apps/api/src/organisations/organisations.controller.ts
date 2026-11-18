@@ -22,7 +22,8 @@ import {
 } from "../common/decorators";
 import { Paginated, type MembershipDto } from "@platform/shared-types";
 import { OrganisationsService } from "./organisations.service";
-import { AcceptInvitationDto, CreateOrganisationDto, InviteMemberDto, ListAuditQueryDto, UpdateMemberDto } from "./organisations.dto";
+import { ExportService, toJsonSafe } from "./export.service";
+import { AcceptInvitationDto, CreateOrganisationDto, DeleteOrganisationDto, InviteMemberDto, ListAuditQueryDto, UpdateMemberDto } from "./organisations.dto";
 
 function toMembershipDto(m: {
   organisationId: string;
@@ -41,10 +42,53 @@ function toMembershipDto(m: {
 @ApiTags("organisations")
 @Controller("organisations")
 export class OrganisationsController {
-  constructor(private readonly orgs: OrganisationsService) {}
+  constructor(
+    private readonly orgs: OrganisationsService,
+    private readonly exports: ExportService,
+  ) {}
 
   private meta(req: Request): RequestMeta {
     return extractRequestMeta(req);
+  }
+
+  @OrganisationScoped()
+  @RequirePermissions("org:read")
+  @Get("current/export")
+  @ApiOperation({ summary: "Download a JSON export of all organisation data (secrets excluded)" })
+  async export(@CurrentMembership() membership: { organisationId: string }) {
+    return { data: toJsonSafe(await this.exports.exportOrganisation(membership.organisationId)) };
+  }
+
+  @OrganisationScoped()
+  @RequirePermissions("org:manage")
+  @Post("current/deletion-request")
+  @ApiOperation({ summary: "Schedule organisation deletion after a 14-day grace period (OWNER only)" })
+  async requestDeletion(
+    @CurrentMembership() membership: { organisationId: string; role: string },
+    @CurrentUser() user: { id: string },
+    @Body() dto: DeleteOrganisationDto,
+    @Req() req: Request,
+  ) {
+    return {
+      data: await this.orgs.requestDeletion(
+        membership.organisationId,
+        { id: user.id, role: membership.role },
+        dto.confirmation,
+        this.meta(req),
+      ),
+    };
+  }
+
+  @OrganisationScoped()
+  @RequirePermissions("org:manage")
+  @Delete("current/deletion-request")
+  @ApiOperation({ summary: "Cancel a pending organisation deletion" })
+  async cancelDeletion(
+    @CurrentMembership() membership: { organisationId: string },
+    @CurrentUser() user: { id: string },
+    @Req() req: Request,
+  ) {
+    return { data: await this.orgs.cancelDeletion(membership.organisationId, { id: user.id }, this.meta(req)) };
   }
 
   @Post()

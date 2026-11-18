@@ -39,18 +39,25 @@ export class HttpExceptionFilter implements ExceptionFilter {
         if (obj.details !== undefined) details = obj.details;
       }
 
-      const body: ApiError = { statusCode: status, message, ...(code ? { code } : {}), ...(details !== undefined ? { details } : {}) };
+      const body: ApiError = {
+        statusCode: status,
+        message,
+        ...(code ? { code } : {}),
+        ...(details !== undefined ? { details } : {}),
+        ...(request.requestId ? { requestId: request.requestId as string } : {}),
+      };
       response.status(status).json(body);
       return;
     }
 
     this.logger.error(
-      `Unhandled exception on ${request.method} ${request.url}`,
+      `Unhandled exception on ${request.method} ${request.url} (requestId=${request.requestId ?? "n/a"})`,
       exception instanceof Error ? exception.stack : String(exception),
     );
     response.status(HttpStatus.INTERNAL_SERVER_ERROR).json({
       statusCode: HttpStatus.INTERNAL_SERVER_ERROR,
       message: "Internal server error",
+      ...(request.requestId ? { requestId: request.requestId as string } : {}),
     } satisfies ApiError);
   }
 }

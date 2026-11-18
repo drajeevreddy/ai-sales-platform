@@ -18,5 +18,10 @@ export function usePermissions(): {
     (m) => m.organisationId === orgId,
   );
   const role = membership?.role ?? "VIEWER";
-  return { role, can: (permission) => hasPermission(role, permission) };
+  const overrides = membership?.permissionOverrides;
+  return {
+    role,
+    can: (permission) =>
+      overrides ? overrides.includes(permission) : hasPermission(role, permission),
+  };
 }

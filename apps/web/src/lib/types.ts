@@ -494,6 +494,16 @@ export interface MemberDto {
   role: MemberRole | string;
   status: string;
   createdAt: string;
+  customRole?: { id: string; name: string } | null;
+}
+
+export interface CustomRoleDto {
+  id: string;
+  name: string;
+  description: string | null;
+  permissions: string[];
+  memberCount: number;
+  createdAt: string;
 }
 
 export interface InvitationDto {

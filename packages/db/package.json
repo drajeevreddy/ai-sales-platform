@@ -12,6 +12,7 @@
     "migrate:deploy": "prisma migrate deploy",
     "db:push": "prisma db push",
     "seed:demo": "node scripts/seed-demo.mjs",
+    "purge:deleted-orgs": "node scripts/purge-deleted-orgs.mjs",
     "rls:apply": "bash scripts/apply-rls.sh",
     "test:setup": "prisma migrate deploy && bash scripts/apply-rls.sh"
   },

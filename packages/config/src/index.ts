@@ -1,5 +1,5 @@
-import { hasPermission, isMemberRole, MEMBER_ROLES, ROLE_PERMISSIONS, PLAN_LIMITS } from "./permissions";
-export { hasPermission, isMemberRole, MEMBER_ROLES, ROLE_PERMISSIONS, PLAN_LIMITS };
+import { hasPermission, isMemberRole, MEMBER_ROLES, ROLE_PERMISSIONS, PLAN_LIMITS, ALL_PERMISSIONS } from "./permissions";
+export { hasPermission, isMemberRole, MEMBER_ROLES, ROLE_PERMISSIONS, PLAN_LIMITS, ALL_PERMISSIONS };
 export type { MemberRole, Permission, PlanLimits, UsageMetricName } from "./permissions";
 
 /** PLAN_LIMITS placeholder lands with Phase 8 billing; entitlements will be

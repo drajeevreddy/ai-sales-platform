@@ -1,0 +1,10 @@
+[Unit]
+Description=Purge organisations past their deletion grace period
+After=network.target postgresql.service
+
+[Service]
+Type=oneshot
+User=ec2-user
+WorkingDirectory=/opt/app
+EnvironmentFile=/opt/app/.env
+ExecStart=/bin/bash -lc 'pnpm --filter @platform/db purge:deleted-orgs'

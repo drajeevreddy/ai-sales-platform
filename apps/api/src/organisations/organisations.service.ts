@@ -46,15 +46,29 @@ export class OrganisationsService {
       plan: org.plan,
       memberCount: org._count.members,
       createdAt: org.createdAt.toISOString(),
+      deletionRequestedAt: org.deletionRequestedAt?.toISOString() ?? null,
     };
   }
 
-  listMembers(organisationId: string) {
-    return this.prisma.organisationMember.findMany({
+  async listMembers(organisationId: string) {
+    const rows = await this.prisma.organisationMember.findMany({
       where: { organisationId },
-      include: { user: { select: { id: true, name: true, email: true, status: true } } },
+      include: {
+        user: { select: { id: true, name: true, email: true, status: true } },
+        customRole: { select: { id: true, name: true } },
+      },
       orderBy: { createdAt: "asc" },
     });
+    return rows.map((m) => ({
+      id: m.id,
+      userId: m.userId,
+      name: m.user.name,
+      email: m.user.email,
+      role: m.role,
+      status: m.user.status,
+      createdAt: m.createdAt.toISOString(),
+      customRole: m.customRole,
+    }));
   }
 
   async updateMemberRole(
@@ -274,6 +288,68 @@ export class OrganisationsService {
 
   listAuditLogs(organisationId: string, page: number, pageSize: number) {
     return this.audit.listForOrg(organisationId, page, pageSize);
+  }
+
+  /** Soft-delete request with a grace period (default 14 days). OWNER only.
+   *  Access is blocked by OrganisationGuard while the request is pending; the
+   *  purge worker hard-deletes after the grace period (scripts/purge-deleted-orgs.mjs). */
+  async requestDeletion(
+    organisationId: string,
+    actor: { id: string; role: string },
+    confirmation: string,
+    meta: RequestMeta,
+  ) {
+    const org = await this.prisma.organisation.findUniqueOrThrow({ where: { id: organisationId } });
+    if (actor.role !== "OWNER") throw new ForbiddenException("Only an OWNER can delete the organisation");
+    if (org.deletionRequestedAt) throw new ConflictException("Deletion is already scheduled");
+    if (confirmation.trim() !== org.slug) {
+      throw new BadRequestException(`Type the organisation slug (${org.slug}) to confirm deletion`);
+    }
+
+    const requestedAt = new Date();
+    await this.prisma.organisation.update({
+      where: { id: organisationId },
+      data: { deletionRequestedAt: requestedAt },
+    });
+    await this.audit.recordForOrg(
+      organisationId,
+      {
+        actorType: "USER",
+        actorUserId: actor.id,
+        action: "organisation.deletion_requested",
+        resourceType: "organisation",
+        resourceId: organisationId,
+      },
+      meta,
+    );
+
+    const graceDays = 14;
+    return {
+      deletionRequestedAt: requestedAt.toISOString(),
+      purgeAfter: new Date(requestedAt.getTime() + graceDays * 86_400_000).toISOString(),
+      graceDays,
+    };
+  }
+
+  async cancelDeletion(organisationId: string, actor: { id: string }, meta: RequestMeta) {
+    const org = await this.prisma.organisation.findUniqueOrThrow({ where: { id: organisationId } });
+    if (!org.deletionRequestedAt) throw new BadRequestException("No deletion is scheduled");
+    await this.prisma.organisation.update({
+      where: { id: organisationId },
+      data: { deletionRequestedAt: null },
+    });
+    await this.audit.recordForOrg(
+      organisationId,
+      {
+        actorType: "USER",
+        actorUserId: actor.id,
+        action: "organisation.deletion_cancelled",
+        resourceType: "organisation",
+        resourceId: organisationId,
+      },
+      meta,
+    );
+    return { cancelled: true };
   }
 
   private async getMemberOrThrow(organisationId: string, memberId: string) {

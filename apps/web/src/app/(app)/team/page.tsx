@@ -30,6 +30,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
+import { RolesManager } from "@/components/app/roles-manager";
 import { ApiError, api } from "@/lib/api";
 import { usePermissions } from "@/lib/use-permissions";
 import { useSession } from "@/lib/session";
@@ -258,6 +259,8 @@ export default function TeamPage() {
       </div>
 
       <InviteDialog open={inviteOpen} onOpenChange={setInviteOpen} />
+
+      <RolesManager canManage={canManage} />
 
       <ConfirmDialog
         open={removeTarget !== null}

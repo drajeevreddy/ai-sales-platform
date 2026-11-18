@@ -34,3 +34,11 @@ export class ListAuditQueryDto {
   @IsOptional()
   pageSize?: number = 25;
 }
+
+export class DeleteOrganisationDto {
+  /** Must equal the organisation slug: prevents accidental deletion. */
+  @IsString()
+  @MinLength(1)
+  @MaxLength(120)
+  confirmation!: string;
+}

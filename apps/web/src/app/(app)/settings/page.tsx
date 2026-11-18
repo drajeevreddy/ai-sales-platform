@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FileText, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/shared/page-header";
+import { SecuritySettings } from "@/components/app/security-settings";
 import { ErrorState } from "@/components/ui/error-state";
 import { Button } from "@/components/ui/button";
 import { EmptyRow } from "@/components/ui/empty-state";
@@ -82,6 +83,7 @@ export default function SettingsPage() {
             <TabsTrigger value="services">Services</TabsTrigger>
             <TabsTrigger value="policies">Approval policies</TabsTrigger>
             <TabsTrigger value="knowledge">Knowledge</TabsTrigger>
+            <TabsTrigger value="security">Security</TabsTrigger>
           </TabsList>
 
           <TabsContent value="profile">
@@ -135,6 +137,10 @@ export default function SettingsPage() {
 
           <TabsContent value="knowledge">
             <KnowledgeTab canManage={canManage} />
+          </TabsContent>
+
+          <TabsContent value="security">
+            <SecuritySettings />
           </TabsContent>
         </Tabs>
       )}

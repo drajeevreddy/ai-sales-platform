@@ -118,7 +118,14 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
   });
 
   if (!response.ok) {
-    if (response.status === 401 && !retried) {
+    // Credential-entry endpoints must surface their own 401/409 to the form
+    // instead of triggering a refresh-and-redirect cycle.
+    const isCredentialAttempt =
+      path.startsWith("/auth/login") ||
+      path.startsWith("/auth/mfa/login") ||
+      path.startsWith("/auth/register") ||
+      path.startsWith("/auth/password-reset/");
+    if (response.status === 401 && !retried && !isCredentialAttempt) {
       // Try one silent refresh (cookies), then replay the original request.
       const refreshResponse = await fetch(`${API_BASE}/auth/refresh`, {
         method: "POST",
@@ -131,7 +138,8 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
       throw new ApiError(401, "Session expired");
     }
     if (response.status === 401) {
-      redirectToLogin();
+      if (!isCredentialAttempt) redirectToLogin();
+      throw await parseErrorBody(response);
     }
     throw await parseErrorBody(response);
   }

@@ -38,6 +38,12 @@ TO app_user;
 -- agent_execution_logs, approval_decisions) inherit isolation from their parent
 -- row (RLS + ON DELETE CASCADE FKs) and are granted access through the parent.
 
+-- Global RBAC catalog (no organisation_id): reads only; RLS on roles protects
+-- membership through its parent.
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE permissions TO app_user;
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE role_permissions TO app_user;
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE roles TO app_user;
+
 -- webhook_events organisation_id is nullable (platform webhooks); app_user may
 -- only touch org-scoped rows (RLS below enforces it).
 GRANT SELECT, INSERT, UPDATE ON TABLE webhook_events TO app_user;
@@ -52,6 +58,7 @@ DECLARE
     'audit_logs',
     'business_profiles','business_services','ideal_customer_profiles','sales_goals',
     'approval_policies','knowledge_documents',
+    'roles',
     'companies','leads','lead_lists','lead_activities',
     'channel_connections','message_templates','campaigns','conversations',
     'conversation_messages','contact_consents','suppression_records',

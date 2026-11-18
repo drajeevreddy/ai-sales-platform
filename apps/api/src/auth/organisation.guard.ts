@@ -38,10 +38,27 @@ export class OrganisationGuard implements CanActivate {
 
     const membership = await this.prisma.organisationMember.findUnique({
       where: { organisationId_userId: { organisationId, userId: req.user.id } },
-      include: { organisation: true },
+      include: {
+        organisation: true,
+        customRole: { include: { permissions: { include: { permission: true } } } },
+      },
     });
     if (!membership || membership.organisation.deletedAt) {
       throw new ForbiddenException("Not a member of this organisation");
+    }
+    if (membership.organisation.deletionRequestedAt) {
+      // While deletion is scheduled only read-only recovery endpoints remain
+      // usable: view the summary, export data, or cancel the deletion.
+      const path = req.originalUrl.split("?")[0] as string;
+      const allowed =
+        path.endsWith("/organisations/current") ||
+        path.endsWith("/organisations/current/export") ||
+        path.endsWith("/organisations/current/deletion-request");
+      if (!allowed) {
+        throw new ForbiddenException(
+          "This organisation is pending deletion. Cancel the deletion to restore access.",
+        );
+      }
     }
     if (!isMemberRole(membership.role)) {
       throw new ForbiddenException("Unknown role assignment");
@@ -53,6 +70,13 @@ export class OrganisationGuard implements CanActivate {
       organisationSlug: membership.organisation.slug,
       plan: membership.organisation.plan,
       role: membership.role,
+      ...(membership.customRole
+        ? {
+            permissionOverrides: membership.customRole.permissions.map(
+              (rp) => rp.permission.name,
+            ),
+          }
+        : {}),
     } satisfies MembershipContext;
     return true;
   }

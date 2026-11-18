@@ -130,7 +130,7 @@ Key design decisions are recorded as ADRs in [docs/adr](docs/adr):
 - **ADR-0004** — JWT + rotating refresh sessions
 - **ADR-0006** — Postgres-backed durable workflow engine (with a Temporal migration
   map — the step functions correspond 1:1 to Temporal activities)
-- **ADR-0005** — fixed system roles now, custom roles later
+- **ADR-0005** — system role matrix with per-organisation custom roles on top
 
 All provider integrations are replaceable adapters; credentials are encrypted with
 AES-256-GCM in the vault and never returned to browsers. See [docs/api.md](docs/api.md)
@@ -164,19 +164,22 @@ Full runbook, free-tier caveats (newer accounts may be credits-based), and TLS s
 
 ## Honest status
 
-**Implemented & tested:** tenancy, auth, RBAC, onboarding, scoring, campaigns with
-approval gates, consent/suppression, sandbox voice + calendar, CRM sandbox sync,
+**Implemented & tested:** tenancy, auth (TOTP MFA, password reset/change, session
+revocation), RBAC + per-organisation custom roles, onboarding, scoring, campaigns
+with approval gates, consent/suppression, sandbox voice + calendar, CRM sandbox sync,
 durable orchestration with approvals/timers/recovery, server-side billing limits,
-analytics, integrations vault with OmniDimension, landing page, dashboard,
-53 e2e + 7 unit + 82 Python tests.
+analytics, integrations vault with OmniDimension, data export + scheduled deletion,
+real-time SSE updates, Prometheus metrics with request correlation, landing page,
+dashboard. Test suite: 78 e2e + 11 unit + 93 Python (incl. AI evaluation harness).
 
 **Configured but awaiting credentials:** real WhatsApp/email/SMS/voice/CRM/payment
 adapters activate only once connected and tested — the UI never claims they work
-before then.
+before then. Without an email provider, password-reset links are shown as an
+explicit sandbox value instead of being emailed.
 
-**Pending (tracked in [TASKS.md](TASKS.md)):** MFA, Temporal replacement of the v1
-engine, WebSocket live updates, load testing, staging deploy and legal review pack
-(DPDP / TRAI / DLT for India).
+**Pending (tracked in [TASKS.md](TASKS.md)):** a live/staging deployment, load-test
+execution, alerting dashboards, backup-restore drill, Temporal replacement of the v1
+engine (ADR-0006), and the legal review pack (DPDP / TRAI / DLT for India).
 
 ## License
 Private repository — all rights reserved.

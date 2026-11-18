@@ -13,6 +13,8 @@ export interface MembershipContext {
   organisationSlug: string;
   plan: string;
   role: MemberRole;
+  /** Permission names from a custom role, when one is assigned. */
+  permissionOverrides?: string[];
 }
 
 /** Request with authentication context attached by the guards. */

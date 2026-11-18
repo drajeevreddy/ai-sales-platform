@@ -28,9 +28,19 @@ const loginSchema = z.object({
 
 type LoginForm = z.infer<typeof loginSchema>;
 
+interface LoginResponse {
+  user?: unknown;
+  accessToken?: string;
+  mfaRequired?: boolean;
+  challengeToken?: string;
+}
+
 function LoginForm() {
   const router = useRouter();
   const [serverError, setServerError] = React.useState<string | null>(null);
+  const [challenge, setChallenge] = React.useState<string | null>(null);
+  const [code, setCode] = React.useState("");
+  const [verifying, setVerifying] = React.useState(false);
   const {
     register,
     handleSubmit,
@@ -44,7 +54,12 @@ function LoginForm() {
   async function signIn(values: LoginForm): Promise<void> {
     setServerError(null);
     try {
-      await api.post("/auth/login", values);
+      const result = await api.post<LoginResponse>("/auth/login", values);
+      if (result.mfaRequired && result.challengeToken) {
+        setChallenge(result.challengeToken);
+        setCode("");
+        return;
+      }
       toast.success("Signed in");
       router.replace("/dashboard");
     } catch (error) {
@@ -58,6 +73,23 @@ function LoginForm() {
     }
   }
 
+  async function verifyMfa(): Promise<void> {
+    if (!challenge) return;
+    setServerError(null);
+    setVerifying(true);
+    try {
+      await api.post("/auth/mfa/login", { challengeToken: challenge, code: code.trim() });
+      toast.success("Signed in");
+      router.replace("/dashboard");
+    } catch (error) {
+      setServerError(
+        error instanceof ApiError ? error.message : "Could not verify the code. Try again.",
+      );
+    } finally {
+      setVerifying(false);
+    }
+  }
+
   async function onSubmit(values: LoginForm): Promise<void> {
     await signIn(values);
   }
@@ -67,6 +99,67 @@ function LoginForm() {
     setValue("email", values.email);
     setValue("password", values.password);
     await signIn(values);
+  }
+
+  if (challenge) {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle>Two-factor verification</CardTitle>
+          <CardDescription>
+            Enter the 6-digit code from your authenticator app, or a recovery code.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          {serverError ? (
+            <p
+              role="alert"
+              className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+            >
+              {serverError}
+            </p>
+          ) : null}
+          <Field label="Authentication code" htmlFor="mfa-code">
+            <Input
+              id="mfa-code"
+              value={code}
+              onChange={(e) => setCode(e.target.value)}
+              autoComplete="one-time-code"
+              inputMode="numeric"
+              placeholder="123456"
+              autoFocus
+            />
+          </Field>
+        </CardContent>
+        <CardFooter className="mt-4 flex-col gap-3">
+          <Button
+            type="button"
+            className="w-full"
+            disabled={verifying || code.trim().length < 6}
+            onClick={() => void verifyMfa()}
+          >
+            {verifying ? (
+              <>
+                <Loader2 className="animate-spin" aria-hidden="true" /> Verifying…
+              </>
+            ) : (
+              "Verify and sign in"
+            )}
+          </Button>
+          <button
+            type="button"
+            className="text-sm text-muted-foreground hover:text-foreground"
+            onClick={() => {
+              setChallenge(null);
+              setCode("");
+              setServerError(null);
+            }}
+          >
+            Back to sign in
+          </button>
+        </CardFooter>
+      </Card>
+    );
   }
 
   return (
@@ -139,6 +232,14 @@ function LoginForm() {
             No account?{" "}
             <Link href="/register" className="font-medium text-primary hover:underline">
               Create one
+            </Link>
+          </p>
+          <p className="text-sm">
+            <Link
+              href="/forgot-password"
+              className="text-muted-foreground hover:text-foreground hover:underline"
+            >
+              Forgot your password?
             </Link>
           </p>
         </CardFooter>

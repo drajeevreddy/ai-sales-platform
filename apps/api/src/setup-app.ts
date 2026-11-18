@@ -4,11 +4,14 @@ import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
 import cookieParser from "cookie-parser";
 import helmet from "helmet";
 import { AppEnv } from "./config/env";
+import { TelemetryMiddleware } from "./telemetry/telemetry.middleware";
 
 /** Shared application configuration used by main.ts and the test harness. */
 export function setupApp(app: INestApplication, opts: { docs?: boolean } = {}): void {
   const config = app.get(ConfigService<AppEnv, true>);
 
+  const telemetry = app.get(TelemetryMiddleware);
+  app.use(telemetry.use.bind(telemetry));
   app.use(helmet());
   app.use(cookieParser());
   app.useGlobalPipes(

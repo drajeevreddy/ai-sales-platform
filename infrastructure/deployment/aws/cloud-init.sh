@@ -32,6 +32,21 @@ server {
     server_name _;
     client_max_body_size 12m;
 
+    # Server-Sent Events must not be buffered, and need a long read timeout.
+    # Sent straight to the API (not through Next) so nothing re-buffers it.
+    location = /api/v1/events/stream {
+        proxy_pass http://127.0.0.1:4000;
+        proxy_http_version 1.1;
+        proxy_set_header Connection "";
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_buffering off;
+        proxy_cache off;
+        proxy_read_timeout 3600s;
+    }
+
     location / {
         proxy_pass http://127.0.0.1:3000;
         proxy_http_version 1.1;

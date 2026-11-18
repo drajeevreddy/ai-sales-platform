@@ -33,6 +33,36 @@ export class LoginDto {
   password!: string;
 }
 
+export class MfaCodeDto {
+  @IsString()
+  @MinLength(6)
+  @MaxLength(200)
+  code!: string;
+}
+
+export class MfaLoginDto {
+  @IsString() challengeToken!: string;
+  @IsString() @MinLength(6) @MaxLength(200) code!: string;
+}
+
+export class PasswordResetRequestDto {
+  @IsEmail() email!: string;
+}
+
+export class PasswordResetDto {
+  @IsString() token!: string;
+  @IsString() @MinLength(10) @MaxLength(128) newPassword!: string;
+}
+
+export class DeleteAccountDto {
+  @IsString() @MinLength(1) password!: string;
+}
+
+export class ChangePasswordDto {
+  @IsString() @MinLength(1) currentPassword!: string;
+  @IsString() @MinLength(10) @MaxLength(128) newPassword!: string;
+}
+
 export class RefreshDto {
   /** Non-cookie clients may pass the refresh token here. */
   @IsOptional()

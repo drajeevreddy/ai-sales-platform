@@ -9,6 +9,8 @@ export interface ApiError {
   message: string;
   code?: string;
   details?: unknown;
+  /** Correlation id echoed from the x-request-id header (support/debugging). */
+  requestId?: string;
 }
 
 export interface Paginated<T> {
@@ -29,6 +31,8 @@ export interface AuthUserDto {
   email: string;
   name: string;
   status: string;
+  /** True when TOTP two-factor authentication is enabled for this account. */
+  mfaEnabled: boolean;
 }
 
 export interface MembershipDto {
@@ -37,6 +41,8 @@ export interface MembershipDto {
   organisationSlug: string;
   plan: string;
   role: string;
+  /** Permission names granted by an assigned custom role. */
+  permissionOverrides?: string[];
 }
 
 export interface SessionUserDto extends AuthUserDto {

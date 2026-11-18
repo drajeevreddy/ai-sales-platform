@@ -18,7 +18,10 @@ export class PermissionsGuard implements CanActivate {
     const { membership } = context.switchToHttp().getRequest();
     if (!membership) throw new ForbiddenException("Organisation context required");
     for (const permission of required) {
-      if (!hasPermission(membership.role, permission)) {
+      const allowed = membership.permissionOverrides
+        ? membership.permissionOverrides.includes(permission)
+        : hasPermission(membership.role, permission);
+      if (!allowed) {
         throw new ForbiddenException(`Missing permission: ${permission}`);
       }
     }

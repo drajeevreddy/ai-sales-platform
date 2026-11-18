@@ -44,7 +44,7 @@ export type Permission =
   | "audit:read"
   | "billing:manage";
 
-const ALL_PERMISSIONS: Permission[] = [
+export const ALL_PERMISSIONS: Permission[] = [
   "org:read", "org:manage", "members:read", "members:manage", "invitations:manage",
   "settings:read", "settings:manage",
   "leads:read", "leads:write",

@@ -22,7 +22,7 @@
 - [x] Phase 6 — CRM Integration Agent (sandbox adapter; real CRMs await credentials)
 - [x] Phase 7 — Durable orchestration and approvals (Postgres-backed engine, ADR-0006; Temporal migration mapped)
 - [x] Phase 8 — Billing and analytics (server-side enforcement; Razorpay adapter awaits credentials)
-- [~] Phase 9 — Security, testing, and production release (CI added; load tests, MFA, legal review pending)
+- [~] Phase 9 — Security, testing, and production release (CI, MFA, custom roles, export/deletion, SSE, metrics done; live deploy, load-test run, alerting, backups, legal review pending)
 
 ---
 
@@ -229,29 +229,29 @@
 ## Phase 9 — Security, testing, and production release
 
 ### Security and privacy
-- [ ] Complete threat model.
-- [ ] Review tenant isolation and RLS policies.
-- [ ] Review RBAC and privileged operations.
-- [ ] Review secret storage and rotation.
-- [ ] Review webhook security.
-- [ ] Review prompt injection and tool permissions.
-- [ ] Review consent, opt-out, suppression, and channel eligibility.
-- [ ] Review data retention, export, and deletion.
+- [ ] Complete threat model. (controls documented in docs/security.md; formal model pending)
+- [x] Review tenant isolation and RLS policies. (39 tenant tables + verify-rls CI gate)
+- [x] Review RBAC and privileged operations. (system matrix + custom roles, e2e-tested)
+- [ ] Review secret storage and rotation. (vault implemented/encrypted; rotation runbook pending)
+- [x] Review webhook security. (HMAC for Razorpay; tokenised per-call URL for OmniDimension; idempotent)
+- [x] Review prompt injection and tool permissions. (eval cases + least-privilege tools)
+- [x] Review consent, opt-out, suppression, and channel eligibility. (tested before every send)
+- [x] Review data retention, export, and deletion. (JSON export, 14-day scheduled deletion + purge job, account erasure)
 - [ ] Obtain legal review for target-market communication and privacy obligations.
 
 ### Quality and operations
-- [ ] Complete unit test suite.
-- [ ] Complete integration test suite.
-- [ ] Complete end-to-end critical paths.
-- [ ] Complete AI evaluation suite.
-- [ ] Run load and failure-recovery tests.
-- [ ] Configure structured logs and trace correlation.
-- [ ] Configure metrics, dashboards, and alerts.
+- [x] Complete unit test suite. (11 unit tests)
+- [x] Complete integration test suite. (78 e2e tests)
+- [x] Complete end-to-end critical paths. (full funnel + approval + hardening suites)
+- [x] Complete AI evaluation suite. (`apps/agent-service` eval harness + 93 pytest tests)
+- [ ] Run load and failure-recovery tests. (k6 script ready in infrastructure/load-tests; not yet executed)
+- [x] Configure structured logs and trace correlation. (JSON access logs + x-request-id echoed on errors)
+- [ ] Configure metrics, dashboards, and alerts. (Prometheus /metrics done; dashboards + alert rules pending)
 - [ ] Configure backups and restore test.
-- [ ] Configure CI/CD.
-- [ ] Document deployment and rollback.
-- [ ] Document provider credential setup.
-- [ ] Complete production readiness review.
+- [x] Configure CI/CD. (GitHub Actions: install, lint, typecheck, build, unit + e2e + Python)
+- [x] Document deployment and rollback. (infrastructure/deployment/aws + docs/deployment.md)
+- [x] Document provider credential setup. (integrations catalog + docs/api.md)
+- [ ] Complete production readiness review. (blocked on live environment + legal review)
 
 **Exit criteria:** Critical acceptance tests pass, security controls are verified, operational runbooks exist, and a release candidate is deployed to a staging environment.
 
@@ -394,3 +394,46 @@ Add a dated entry after each engineering session:
 - Credentials/setup pending: none for the demo itself.
 - Next tasks: unchanged from Session 2.
 
+
+### 2026-11-18 — Session 4 (public-readiness hardening)
+- Completed:
+  - **TOTP two-factor auth**: encrypted secret, 8 single-use recovery codes, single-use
+    short-lived challenge token (separate signing key), enroll/enable/disable endpoints +
+    settings UI, login second step. Audited (`auth.mfa_enabled` / `auth.mfa_disabled`).
+  - **Password lifecycle**: forgot-password + reset pages, 30-min single-use hashed tokens,
+    session revocation, no account-existence leak; authenticated password change that keeps
+    the current session and revokes the rest.
+  - **Custom roles**: `roles` / `permissions` / `role_permissions` tables, CRUD + assignment
+    API (audited), team-page manager with grouped permission checkboxes, assignment per
+    member; guard resolves overrides from the membership row. OWNER cannot be replaced;
+    roles in use cannot be deleted.
+  - **Data export & deletion**: full JSON export (secrets excluded), OWNER-scheduled
+    organisation deletion with 14-day grace + blocked access + cancel, purge script
+    (`pnpm --filter @platform/db purge:deleted-orgs`) wired to a systemd timer in the AWS
+    kit, account erasure with ownership-transfer guard.
+  - **Real-time updates**: SSE endpoint (`/events/stream`) declared with Nest's `@Sse()`
+    decorator (a plain `@Get()` awaits the observable's last value and would hang before
+    headers), in-process event bus fed by notifications, React Query invalidation +
+    Live/Polling indicator; nginx config disables buffering for the stream.
+  - **Observability**: request-id middleware, JSON access logs, Prometheus metrics
+    (counters + latency histogram, token-gated), requestId echoed in error envelopes.
+  - **Web fixes**: credential failures no longer trigger refresh/redirect loops; member
+    list API now returns the flat shape the UI expects.
+  - **Deployment kit**: purge timer units; SSE-safe nginx location.
+- Tests/checks:
+  - `test/hardening.e2e-spec.ts` (20 tests): MFA lifecycle/replay/recovery, reset +
+    change, erasure, custom-role permission effect, export redaction, deletion flow,
+    metrics, request ids. `test/events.e2e-spec.ts` (5 tests): SSE auth, org
+    membership check, malformed id, and `text/event-stream` headers.
+    Full suite: **78 e2e + 11 unit** pass; **93 Python** tests pass.
+  - `pnpm -r typecheck`, `pnpm -r lint`, `pnpm -r build` clean; RLS coverage 39 tables.
+- Known issues:
+  - Email delivery still requires a provider: password-reset links are returned only as a
+    labelled sandbox value outside production.
+  - SSE is single-node (in-process bus); requires Redis/Postgres LISTEN/NOTIFY before
+    horizontal scaling. Clients fall back to on-demand fetches.
+  - Metrics endpoint has no dashboard/alert rules yet; load-test script not executed.
+- Credentials/setup pending: AWS account service activation; email (Resend) credentials
+  for real reset/invite emails; METRICS_TOKEN for the scrape endpoint in production.
+- Next tasks: live AWS deployment once activated, load-test execution, alert rules,
+  backup/restore drill, legal review pack.
