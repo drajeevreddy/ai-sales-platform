@@ -1,0 +1,20 @@
+[Unit]
+Description=AI Sales Platform — Next.js web
+After=network.target aisales-api.service
+
+[Service]
+Type=simple
+User=ec2-user
+WorkingDirectory=/opt/app/apps/web
+EnvironmentFile=/opt/app/.env
+Environment=NODE_ENV=production
+Environment=API_ORIGIN=http://localhost:4000
+Environment=PATH=/usr/local/bin:/usr/bin:/bin
+ExecStart=/bin/bash -lc 'pnpm start'
+Restart=always
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

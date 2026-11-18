@@ -1,0 +1,4 @@
+
+# AWS deployment secrets (generated at deploy time)
+infrastructure/deployment/aws/.aws-secrets.env
+infrastructure/deployment/aws/*.pem
