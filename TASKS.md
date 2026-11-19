@@ -22,7 +22,7 @@
 - [x] Phase 6 — CRM Integration Agent (sandbox adapter; real CRMs await credentials)
 - [x] Phase 7 — Durable orchestration and approvals (Postgres-backed engine, ADR-0006; Temporal migration mapped)
 - [x] Phase 8 — Billing and analytics (server-side enforcement; Razorpay adapter awaits credentials)
-- [~] Phase 9 — Security, testing, and production release (CI, MFA, custom roles, export/deletion, SSE, metrics done; live deploy, load-test run, alerting, backups, legal review pending)
+- [~] Phase 9 — Security, testing, and production release (all engineering gates done & tested; legal review, provider credentials and live/staging deploy still pending)
 
 ---
 
@@ -229,29 +229,29 @@
 ## Phase 9 — Security, testing, and production release
 
 ### Security and privacy
-- [ ] Complete threat model. (controls documented in docs/security.md; formal model pending)
+- [x] Complete threat model. (`docs/threat-model.md`: STRIDE, trust boundaries, residual risks; external pen-test still pending)
 - [x] Review tenant isolation and RLS policies. (39 tenant tables + verify-rls CI gate)
 - [x] Review RBAC and privileged operations. (system matrix + custom roles, e2e-tested)
-- [ ] Review secret storage and rotation. (vault implemented/encrypted; rotation runbook pending)
+- [x] Review secret storage and rotation. (`docs/secret-rotation.md`; `pnpm --filter @platform/db db:rotate-key` verified on a scratch DB)
 - [x] Review webhook security. (HMAC for Razorpay; tokenised per-call URL for OmniDimension; idempotent)
 - [x] Review prompt injection and tool permissions. (eval cases + least-privilege tools)
 - [x] Review consent, opt-out, suppression, and channel eligibility. (tested before every send)
 - [x] Review data retention, export, and deletion. (JSON export, 14-day scheduled deletion + purge job, account erasure)
-- [ ] Obtain legal review for target-market communication and privacy obligations.
+- [ ] Obtain legal review for target-market communication and privacy obligations. (`docs/legal-review-pack.md` prepared; counsel sign-off not obtained)
 
 ### Quality and operations
 - [x] Complete unit test suite. (11 unit tests)
-- [x] Complete integration test suite. (78 e2e tests)
+- [x] Complete integration test suite. (79 e2e tests)
 - [x] Complete end-to-end critical paths. (full funnel + approval + hardening suites)
 - [x] Complete AI evaluation suite. (`apps/agent-service` eval harness + 93 pytest tests)
-- [ ] Run load and failure-recovery tests. (k6 script ready in infrastructure/load-tests; not yet executed)
+- [x] Run load and failure-recovery tests. (k6 10→50 VUs: 9,989 requests, 0% failures, p95 68ms; workflow crash-recovery e2e)
 - [x] Configure structured logs and trace correlation. (JSON access logs + x-request-id echoed on errors)
-- [ ] Configure metrics, dashboards, and alerts. (Prometheus /metrics done; dashboards + alert rules pending)
-- [ ] Configure backups and restore test.
+- [x] Configure metrics, dashboards, and alerts. (`infrastructure/monitoring`: validated Prometheus config, 6 alert rules, Grafana dashboard)
+- [x] Configure backups and restore test. (`pnpm db:backup` / `pnpm db:restore`; local restore drill matched all row counts)
 - [x] Configure CI/CD. (GitHub Actions: install, lint, typecheck, build, unit + e2e + Python)
 - [x] Document deployment and rollback. (infrastructure/deployment/aws + docs/deployment.md)
 - [x] Document provider credential setup. (integrations catalog + docs/api.md)
-- [ ] Complete production readiness review. (blocked on live environment + legal review)
+- [~] Complete production readiness review. (`docs/production-readiness.md` written; sign-off blocked on legal, credentials and staging deploy)
 
 **Exit criteria:** Critical acceptance tests pass, security controls are verified, operational runbooks exist, and a release candidate is deployed to a staging environment.
 
@@ -437,3 +437,49 @@ Add a dated entry after each engineering session:
   for real reset/invite emails; METRICS_TOKEN for the scrape endpoint in production.
 - Next tasks: live AWS deployment once activated, load-test execution, alert rules,
   backup/restore drill, legal review pack.
+
+### 2026-11-19 — Session 5 (remaining Phase 9 engineering gates)
+- Completed:
+  - **Load testing executed**: k6 v2 (Docker) against local API, 10→50 VUs over
+    4 minutes. Final measured run: 9,989 requests, 0% failed, p95 68 ms, 11,700/11,700
+    checks passed. Earlier trial runs found and fixed real bugs:
+    `ListLeadsQueryDto` now coerces query-string page/pageSize to numbers, the k6
+    helper sends `Content-Type: application/json`, k6's init-context cookie jar was
+    removed, scenarios always sleep on early return, and `RATE_LIMIT_PER_MINUTE` is
+    configurable (default 300). Auth uses a single `setup()` session to avoid the
+    20/min login throttle. Results documented in `infrastructure/load-tests/README.md`.
+  - **Failure recovery**: `WorkflowEngine.tick()` now resumes stale `RUNNING`
+    executions (crashed worker simulation) in addition to firing durable timers;
+    new e2e case in `test/funnel.e2e-spec.ts`.
+  - **Observability**: `http_requests_total` + `workflow_executions_total`
+    counters, per-family HELP/TYPE lines in Prometheus output, 3 new unit tests.
+    `infrastructure/monitoring` adds validated Prometheus config, 6 alert rules
+    (availability, 5xx, latency, login spike, throttling, workflow failures) and a
+    Grafana API dashboard.
+  - **Backups & restore**: `pnpm db:backup` / `pnpm db:restore` scripts with
+    checksums, retention, target safety checks and confirmation. Local drill:
+    restored a dump into a scratch DB, matched source row counts, re-applied RLS,
+    `prisma migrate status` clean. Documented the pg client/server version caveat.
+  - **Secret rotation**: shared AES-256-GCM envelope in `@platform/config`;
+    `pnpm --filter @platform/db db:rotate-key` re-encrypts vault + TOTP secrets
+    idempotently (dry run + real drill verified on a scratch DB). Runbook in
+    `docs/secret-rotation.md`.
+  - **Governance docs**: `docs/threat-model.md` (STRIDE + residual risks),
+    `docs/legal-review-pack.md` (counsel questions, retention schedule, launch
+    blockers), `docs/production-readiness.md` (evidence-based gates, sign-off table).
+- Tests/checks:
+  - **79 e2e + 17 unit** Jest tests pass; **93 Python** tests pass.
+  - `pnpm typecheck`, `pnpm lint`, `pnpm build` clean.
+  - `promtool check rules`: 6 rules; `promtool check config`: valid.
+- Known issues:
+  - Load numbers are local only; staging run needed before launch sign-off.
+  - Grafana/Prometheus are local reference config; no Alertmanager or external
+    dashboards/alert routing configured.
+  - Legal counsel sign-off, real provider credentials, staging deploy and
+    penetration test remain external blockers (see `docs/production-readiness.md`).
+  - pg_dump/pg_restore client must be <= server major version.
+- Credentials/setup pending: AWS service activation; email provider; real channel
+  credentials; `METRICS_TOKEN` and `GRAFANA_ADMIN_PASSWORD` for monitoring;
+  named legal counsel and security reviewer for sign-off.
+- Next tasks: staging deploy (awaiting go-ahead), off-site backups + alert routing,
+  legal review pack sign-off, penetration test.

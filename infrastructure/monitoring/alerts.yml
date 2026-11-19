@@ -1,0 +1,61 @@
+groups:
+  - name: platform-api
+    rules:
+      - alert: ApiUnavailable
+        expr: up{job="platform-api"} == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Platform API has been unreachable for 2 minutes"
+          runbook: "docs/deployment.md#operations-runbook-minimum"
+
+      - alert: ApiHighErrorRate
+        expr: |
+          sum(rate(http_requests_total{status=~"5.."}[5m]))
+          / clamp_min(sum(rate(http_requests_total[5m])), 0.001) > 0.02
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "More than 2% of API requests return 5xx (current: {{ $value | humanizePercentage }})"
+          runbook: "Check structured access logs for requestId and 500s (x-request-id)."
+
+      - alert: ApiHighLatency
+        expr: |
+          histogram_quantile(
+            0.95,
+            sum by (le) (rate(http_request_duration_ms_bucket[5m]))
+          ) > 800
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "API p95 latency above 800ms for 10 minutes (current: {{ $value | printf \"%.0f\" }}ms)"
+
+      - alert: AuthFailureSpike
+        expr: sum(rate(http_requests_total{route="/api/v1/auth/login",status="401"}[5m])) > 1
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "More than one failed login per second — possible credential stuffing"
+
+      - alert: RateLimitSpike
+        expr: sum(rate(http_requests_total{status="429"}[5m])) > 2
+        for: 5m
+        labels:
+          severity: info
+        annotations:
+          summary: "High throttling rate — check for a misbehaving client or load test"
+
+  - name: platform-workflows
+    rules:
+      - alert: WorkflowFailures
+        expr: sum(increase(workflow_executions_total{outcome="failed"}[15m])) > 3
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "More than 3 workflow executions failed in 15 minutes"
+          runbook: "GET /api/v1/workflows?status=FAILED, then POST /api/v1/workflows/:id/resume after fixing the cause"

@@ -8,22 +8,30 @@ interface Histogram {
   sum: number;
 }
 
+interface Counter {
+  name: string;
+  labels: string;
+  value: number;
+}
+
 /**
  * Minimal, dependency-free Prometheus metrics registry.
  *
- * Covers the operational questions that matter for this service: request rate,
- * error rate, and latency by route/status. Intentionally not a full tracing
- * system — see docs/operations.md for the Sentry/OTel integration path.
+ * Exposes the operational questions that matter for this service: request rate,
+ * error rate, latency by route/status, and workflow outcomes. Intentionally not
+ * a full tracing system — see docs/deployment.md for optional Sentry/OTel wiring.
  */
 @Injectable()
 export class MetricsService {
-  private readonly counters = new Map<string, number>();
+  private readonly counters = new Map<string, Counter>();
   private readonly histograms = new Map<string, Histogram>();
   private readonly startedAt = Date.now();
 
   increment(name: string, labels: Record<string, string | number> = {}, by = 1): void {
     const key = `${name}{${labelString(labels)}}`;
-    this.counters.set(key, (this.counters.get(key) ?? 0) + by);
+    const existing = this.counters.get(key);
+    if (existing) existing.value += by;
+    else this.counters.set(key, { name, labels: labelString(labels), value: by });
   }
 
   observeHttp(route: string, method: string, status: number, durationMs: number): void {
@@ -47,10 +55,18 @@ export class MetricsService {
     lines.push("# TYPE platform_uptime_seconds gauge");
     lines.push(`platform_uptime_seconds ${((Date.now() - this.startedAt) / 1000).toFixed(0)}`);
 
-    lines.push("# HELP platform_metric Generic application counter");
-    lines.push("# TYPE platform_metric counter");
-    for (const [key, value] of this.counters) {
-      lines.push(`${key} ${value}`);
+    // Each counter family gets its own HELP/TYPE so Prometheus can parse it as a
+    // counter (and `rate()` works for alerting).
+    const families = new Map<string, Counter[]>();
+    for (const counter of this.counters.values()) {
+      families.set(counter.name, [...(families.get(counter.name) ?? []), counter]);
+    }
+    for (const [name, samples] of families) {
+      lines.push(`# HELP ${name} Platform counter`);
+      lines.push(`# TYPE ${name} counter`);
+      for (const sample of samples) {
+        lines.push(`${name}${sample.labels ? `{${sample.labels}}` : ""} ${sample.value}`);
+      }
     }
 
     lines.push("# HELP http_request_duration_ms HTTP request latency in milliseconds");
@@ -68,7 +84,10 @@ export class MetricsService {
 
   /** Test/ops helper. */
   snapshot(): { counters: Record<string, number>; histograms: number } {
-    return { counters: Object.fromEntries(this.counters), histograms: this.histograms.size };
+    return {
+      counters: Object.fromEntries([...this.counters].map(([key, value]) => [key, value.value])),
+      histograms: this.histograms.size,
+    };
   }
 }
 

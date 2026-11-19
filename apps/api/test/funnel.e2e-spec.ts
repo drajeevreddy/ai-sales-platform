@@ -352,6 +352,37 @@ describe("Lead funnel workflow (e2e, sandbox)", () => {
     expect((detail.body.data.context as { followUpsSent?: number }).followUpsSent).toBe(1);
   });
 
+  it("resumes an execution interrupted mid-step on the next tick", async () => {
+    const { leadId } = await importLead();
+    await grantConsent(leadId, "EMAIL");
+    await request(app.getHttpServer())
+      .post(`${API}/workflows/lead-funnel/start`)
+      .set(auth())
+      .send({ leadId });
+    await new Promise((r) => setTimeout(r, 500));
+    const before = await executionState(leadId);
+
+    // Simulate a worker crash: the row was left RUNNING at a persisted step and
+    // its heartbeat timestamp stopped advancing.
+    await prisma.workflowExecution.update({
+      where: { id: before.id },
+      data: {
+        status: "RUNNING",
+        currentStep: "prepare_outreach",
+        updatedAt: new Date(Date.now() - 5 * 60_000),
+      },
+    });
+
+    const tick = await request(app.getHttpServer()).post(`${API}/workflows/tick`).set(auth());
+    expect(tick.status).toBe(201);
+    expect(tick.body.data.processed).toBeGreaterThanOrEqual(1);
+
+    await new Promise((r) => setTimeout(r, 800));
+    const after = await executionState(leadId);
+    expect(after.id).toBe(before.id);
+    expect(after.status).not.toBe("RUNNING");
+  });
+
   it("campaigns require approval, send to consented leads, and respect suppression", async () => {
     // Template + list + campaign.
     const template = await request(app.getHttpServer())

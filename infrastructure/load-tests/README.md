@@ -3,10 +3,9 @@
 `k6-load.js` exercises the NestJS API on `:4000` with a realistic mix of public,
 session and authenticated traffic.
 
-**Status: this script has NOT been executed.** There is no live local/staging
-environment available in this workspace, so it has not been run or calibrated.
-Treat the thresholds below as targets to verify on first real run, not as
-measured results. It is ready to run once an environment is up.
+**Status: executed locally on 2026-11-19** against the API on `:4000` with a
+local Postgres. See "Measured result" below. Staging/production numbers will
+differ — re-run there before sign-off.
 
 ## What it does
 
@@ -62,6 +61,12 @@ cd infrastructure/load-tests
 BASE_URL=http://localhost:4000 k6 run k6-load.js
 ```
 
+The API's global per-IP limit is 300 req/min by default; 50 VUs from one host
+will exceed it. For a controlled local run, start the API with
+`RATE_LIMIT_PER_MINUTE=2000` (this env var is validated in `.env.example`).
+Auth route limits (20/min) remain in force; `setup()` authenticates once and
+shares the session with read/write VUs.
+
 Staging with an existing demo user (preferred — avoids registration throttling):
 
 ```bash
@@ -77,13 +82,43 @@ script registers a fresh throwaway user per VU using a generated `example.test`
 email and a fixed throwaway password — this WRITES to the target database, so
 only run it against a disposable local or staging database, never production.
 
+### Measured result (local, 2026-11-19)
+
+Command: `docker run --rm -i --network host -e BASE_URL=http://localhost:4000
+-e DEMO_EMAIL=... -e DEMO_PASSWORD=... grafana/k6 run - < k6-load.js`
+(k6 v2 via `grafana/k6:latest`; API started with `RATE_LIMIT_PER_MINUTE=2000`).
+
+| Measure | Result |
+| --- | --- |
+| Traffic shape | 10 VUs/30s → 50 VUs/1m → 50 VUs/2m → 0/30s (4m00.7s) |
+| Requests | 9,989 (41.5 req/s) |
+| `http_req_failed` | **0.00%** (threshold <1%) |
+| Request duration p95 | **68.35 ms** (threshold <800 ms); max 722.97 ms |
+| Checks | 11,700 / 11,700 passed (100%) |
+| `session_success` | 100% (1,712 samples) |
+
+The first two trial runs exposed real defects, all fixed before the measured
+run: query-string pagination values were not coerced to numbers (400 on
+`GET /leads`), the POST helper omitted `Content-Type: application/json` (400 on
+lead import), the load helper created a cookie jar in k6's init context (k6 v2
+rejects it), VUs that failed authentication returned without sleeping (a tight
+loop), and the global rate limiter was not configurable. `RATE_LIMIT_PER_MINUTE`
+now defaults to 300 in production and is only raised for this test.
+
+### Failure recovery
+
+Workflow crash recovery is covered by `apps/api/test/funnel.e2e-spec.ts`:
+an execution is forced into a stale `RUNNING` state and `POST /workflows/tick`
+resumes it from its last persisted step. Durable-timer firing and approval
+pause/resume are covered by the other funnel tests.
+
 ### Caveats
 
 - **Registration/login throttling:** the API limits `register` and `login` to
-  **20 requests per minute per route**. With tens of VUs authenticating at once,
-  fresh-user mode will produce `429` responses. The script retries 429/5xx with
-  short backoff, but excess 429s still count toward the `<1%` error threshold.
-  Use `DEMO_EMAIL`/`DEMO_PASSWORD` for a clean measurement run.
+  **20 requests per minute per route**. With demo credentials `setup()` logs in
+  once; without them, fresh-user mode will produce `429`s. The script retries
+  429/5xx with short backoff, but excess 429s still count toward the `<1%`
+  threshold.
 - The lead-import scenario writes test leads every iteration (API dedupe limits
   duplication). Run against a database you can reset.
 - k6 thresholds are global; a slow auth call is included in p95 just like a

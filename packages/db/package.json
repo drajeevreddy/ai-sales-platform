@@ -14,7 +14,10 @@
     "seed:demo": "node scripts/seed-demo.mjs",
     "purge:deleted-orgs": "node scripts/purge-deleted-orgs.mjs",
     "rls:apply": "bash scripts/apply-rls.sh",
-    "test:setup": "prisma migrate deploy && bash scripts/apply-rls.sh"
+    "test:setup": "prisma migrate deploy && bash scripts/apply-rls.sh",
+    "db:backup": "bash scripts/backup.sh",
+    "db:restore": "bash scripts/restore.sh",
+    "db:rotate-key": "node scripts/rotate-encryption-key.mjs"
   },
   "prisma": {
     "schema": "prisma/schema.prisma"

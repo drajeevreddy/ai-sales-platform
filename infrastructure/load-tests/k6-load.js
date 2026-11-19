@@ -36,10 +36,9 @@ const IMPORT_BATCH_SIZE = 10;
 
 const sessionSuccess = new Rate('session_success');
 
-// k6 maintains a cookie jar per VU. We keep a handle for explicitness and also
-// send the access token as a Bearer header, so authentication works regardless
-// of how a given k6 version scopes its cookie jar across scenarios.
-const jar = http.cookieJar();
+// Authentication is carried explicitly: the access token as a Bearer header
+// and the selected organisation as X-Organisation-Id. k6 v2 disallows creating
+// a cookie jar in the init context, so no implicit cookie jar is used.
 
 // ---------------------------------------------------------------------------
 // Traffic shape: warmup 10 VUs / 30s -> ramp to 50 / 1m -> sustain 2m -> down.
@@ -144,7 +143,6 @@ function postWithRetry(url, payload, attempts = 3) {
   for (let attempt = 0; attempt < attempts; attempt += 1) {
     response = http.post(url, JSON.stringify(payload), {
       headers: authHeaders(),
-      jar,
       tags: { endpoint: url.split('/api/v1/')[1] || 'auth' },
     });
     if (response.status !== 429 && response.status < 500) {
@@ -200,9 +198,9 @@ function authenticatedParams(session_, endpoint) {
     headers: {
       Authorization: `Bearer ${session_.token}`,
       'X-Organisation-Id': session_.organisationId,
+      'Content-Type': 'application/json',
       Accept: 'application/json',
     },
-    jar,
     tags: { endpoint },
   };
 }
@@ -210,9 +208,15 @@ function authenticatedParams(session_, endpoint) {
 // ---------------------------------------------------------------------------
 // Scenario entry points
 // ---------------------------------------------------------------------------
+// Authenticate once and share the session with read/write scenarios. Without
+// this, 40 VUs would hit the API's 20/min login throttle at test start.
+export function setup() {
+  if (DEMO_EMAIL && DEMO_PASSWORD) return login(DEMO_EMAIL, DEMO_PASSWORD);
+  return null; // fresh-user mode: scenarios register their own throwaway user
+}
+
 export function healthCheck() {
   const response = http.get(`${API}/health`, {
-    jar,
     tags: { endpoint: 'health' },
   });
   check(response, {
@@ -225,16 +229,20 @@ export function healthCheck() {
   sleep(1);
 }
 
-export function sessionFlow() {
-  // register + login (or login with the supplied demo account) happens inside
-  // ensureSession(); a cached session simply returns immediately.
-  ensureSession();
+export function sessionFlow(data) {
+  // With demo credentials the shared session from setup() is already verified;
+  // without them this exercises the register + login flow per VU.
+  const active = data || ensureSession();
+  sessionSuccess.add(Boolean(active && active.token && active.organisationId));
   sleep(1);
 }
 
-export function authenticatedReads() {
-  const active = ensureSession();
+export function authenticatedReads(data) {
+  const active = data || ensureSession();
   if (!active || !active.token || !active.organisationId) {
+    // Always sleep — an early return with no delay makes the VU loop as fast
+    // as possible and invalidates the whole measurement.
+    sleep(1);
     return;
   }
 
@@ -253,9 +261,10 @@ export function authenticatedReads() {
   sleep(1);
 }
 
-export function leadImport() {
-  const active = ensureSession();
+export function leadImport(data) {
+  const active = data || ensureSession();
   if (!active || !active.token || !active.organisationId) {
+    sleep(1);
     return;
   }
 

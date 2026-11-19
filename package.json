@@ -18,7 +18,11 @@
     "db:migrate": "pnpm --filter @platform/db migrate",
     "db:rls": "pnpm --filter @platform/db rls:apply",
     "db:seed:demo": "pnpm --filter @platform/db seed:demo",
-    "db:test:setup": "DATABASE_URL=postgresql://app_owner:app_owner@localhost:5432/ai_sales_test?schema=public DATABASE_RLS_URL=postgresql://app_owner:app_owner@localhost:5432/ai_sales_test?schema=public pnpm --filter @platform/db test:setup"
+    "db:test:setup": "DATABASE_URL=postgresql://app_owner:app_owner@localhost:5432/ai_sales_test?schema=public DATABASE_RLS_URL=postgresql://app_owner:app_owner@localhost:5432/ai_sales_test?schema=public pnpm --filter @platform/db test:setup",
+    "db:backup": "pnpm --filter @platform/db db:backup",
+    "db:restore": "pnpm --filter @platform/db db:restore",
+    "db:rotate-key": "pnpm --filter @platform/db db:rotate-key",
+    "monitoring:up": "cd infrastructure/monitoring && docker compose up -d"
   },
   "devDependencies": {
     "eslint": "^9.39.5",

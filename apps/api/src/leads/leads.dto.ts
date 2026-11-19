@@ -41,9 +41,11 @@ export class ListLeadsQueryDto {
 
   @IsOptional() @IsString() @MaxLength(100) q?: string;
 
-  @IsOptional() @IsInt() @Min(1) page?: number;
+  // Query-string values arrive as strings; @Type converts them so the
+  // integer validators see numbers (web and load-test clients both paginate).
+  @IsOptional() @Type(() => Number) @IsInt() @Min(1) page?: number;
 
-  @IsOptional() @IsInt() @Min(1) pageSize?: number;
+  @IsOptional() @Type(() => Number) @IsInt() @Min(1) pageSize?: number;
 
   @IsOptional() @IsIn(["score_desc", "created_desc"]) sort?: string;
 }

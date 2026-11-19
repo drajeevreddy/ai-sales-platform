@@ -27,6 +27,11 @@ export class TelemetryMiddleware implements NestMiddleware {
       const durationMs = Number(process.hrtime.bigint() - startedAt) / 1e6;
       const route = (req.route?.path as string | undefined) ?? "unmatched";
       this.metrics.observeHttp(route, req.method, res.statusCode, durationMs);
+      this.metrics.increment("http_requests_total", {
+        route,
+        method: req.method,
+        status: String(res.statusCode),
+      });
       if (req.path === "/api/v1/metrics" || req.path === "/api/v1/health") return;
       const line = {
         level: res.statusCode >= 500 ? "error" : "info",

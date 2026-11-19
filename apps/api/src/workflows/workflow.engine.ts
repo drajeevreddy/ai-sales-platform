@@ -11,6 +11,7 @@ import { CrmService } from "../crm/crm.service";
 import { NotificationService } from "../notifications/notification.service";
 import { BusinessService } from "../business/business.service";
 import { RequestMeta } from "../common/decorators";
+import { MetricsService } from "../telemetry/metrics.service";
 
 /**
  * Durable workflow engine (ADR-0006).
@@ -37,6 +38,9 @@ type WorkflowEventTypeValue =
   | "APPROVAL_REJECTED" | "RETRY_SCHEDULED" | "ERROR" | "CANCELLED" | "COMPLETED_EVENT";
 
 const MAX_STEPS = 25;
+/** A RUNNING execution untouched for this long is treated as interrupted
+ *  (a worker crashed between persisting a step and recording its completion). */
+const RECOVERY_STALE_SECONDS = 60;
 const DEFAULT_FOLLOW_UP_HOURS = 72;
 const MAX_FOLLOW_UPS = 2;
 
@@ -57,6 +61,7 @@ export class WorkflowEngine implements OnModuleInit, OnApplicationBootstrap {
     private readonly crm: CrmService,
     private readonly notify: NotificationService,
     private readonly business: BusinessService,
+    private readonly metrics: MetricsService,
   ) {}
 
   onModuleInit(): void {
@@ -130,6 +135,7 @@ export class WorkflowEngine implements OnModuleInit, OnApplicationBootstrap {
         } catch (err) {
           const message = err instanceof Error ? err.message : String(err);
           await this.event(orgId, executionId, "STEP_FAILED", { step, error: message });
+          this.metrics.increment("workflow_executions_total", { outcome: "failed", step });
           // Blocked outreach (no consent / suppressed) ends the workflow with a note.
           await withTenant(this.tenant, orgId, (tx) =>
             tx.workflowExecution.update({ where: { id: executionId }, data: { status: "FAILED", error: `${step}: ${message}` } }),
@@ -193,6 +199,7 @@ export class WorkflowEngine implements OnModuleInit, OnApplicationBootstrap {
       await withTenant(this.tenant, orgId, (tx) =>
         tx.workflowExecution.update({ where: { id: executionId }, data: { status: "FAILED", error: "step_budget_exceeded" } }),
       );
+      this.metrics.increment("workflow_executions_total", { outcome: "failed", step: "budget_exceeded" });
     } finally {
       this.locks.delete(executionId);
     }
@@ -538,6 +545,19 @@ export class WorkflowEngine implements OnModuleInit, OnApplicationBootstrap {
   async tick(): Promise<number> {
     let processed = 0;
     try {
+      // Crash recovery first: a RUNNING row that has stopped advancing is
+      // resumed from its last persisted step. The in-process lock prevents
+      // double-advance, and the single tick worker keeps this single-node safe.
+      const interrupted = await this.platform.$queryRaw<{ id: string; organisation_id: string }[]>`
+        SELECT id, organisation_id FROM workflow_executions
+        WHERE status = 'RUNNING'
+          AND updated_at < now() - make_interval(secs => ${RECOVERY_STALE_SECONDS})
+        LIMIT 20`;
+      for (const row of interrupted) {
+        await this.advance(row.organisation_id, row.id);
+        processed += 1;
+      }
+
       const due = await this.platform.$queryRaw<{ id: string; execution_id: string; organisation_id: string; payload: unknown }[]>`
         SELECT t.id, t.execution_id, e.organisation_id, t.payload
         FROM workflow_timers t
@@ -694,6 +714,7 @@ export class WorkflowEngine implements OnModuleInit, OnApplicationBootstrap {
       }),
     );
     await this.event(orgId, executionId, "COMPLETED_EVENT", { note });
+    this.metrics.increment("workflow_executions_total", { outcome: "completed" });
   }
 
   private async event(orgId: string, executionId: string, type: WorkflowEventTypeValue, detail: Record<string, unknown>): Promise<void> {

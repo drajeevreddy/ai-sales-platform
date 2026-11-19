@@ -170,16 +170,24 @@ with approval gates, consent/suppression, sandbox voice + calendar, CRM sandbox 
 durable orchestration with approvals/timers/recovery, server-side billing limits,
 analytics, integrations vault with OmniDimension, data export + scheduled deletion,
 real-time SSE updates, Prometheus metrics with request correlation, landing page,
-dashboard. Test suite: 78 e2e + 11 unit + 93 Python (incl. AI evaluation harness).
+dashboard, Prometheus alerts/Grafana dashboard, backup/restore tooling and secret
+rotation. Test suite: 79 e2e + 17 unit + 93 Python (incl. AI evaluation harness).
+Load test: 9,989 requests at 10–50 VUs, 0% failures, p95 68 ms (local; see
+`infrastructure/load-tests/README.md`).
 
 **Configured but awaiting credentials:** real WhatsApp/email/SMS/voice/CRM/payment
 adapters activate only once connected and tested — the UI never claims they work
 before then. Without an email provider, password-reset links are shown as an
 explicit sandbox value instead of being emailed.
 
-**Pending (tracked in [TASKS.md](TASKS.md)):** a live/staging deployment, load-test
-execution, alerting dashboards, backup-restore drill, Temporal replacement of the v1
-engine (ADR-0006), and the legal review pack (DPDP / TRAI / DLT for India).
+**Governance:** engineering threat model (`docs/threat-model.md`), secret-rotation
+runbook (`docs/secret-rotation.md`), legal-review pack (`docs/legal-review-pack.md`)
+and evidence-based readiness gates (`docs/production-readiness.md`).
+
+**Pending (tracked in [TASKS.md](TASKS.md)):** a live/staging deployment (parked),
+external alert routing and off-site backups, Temporal replacement of the v1 engine
+(ADR-0006), counsel sign-off on the legal pack, and a penetration test. See
+`docs/production-readiness.md` for the launch blockers.
 
 ## License
 Private repository — all rights reserved.

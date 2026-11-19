@@ -1,8 +1,8 @@
 import { Module } from "@nestjs/common";
 import { APP_FILTER, APP_GUARD } from "@nestjs/core";
 import { ThrottlerGuard, ThrottlerModule } from "@nestjs/throttler";
-import { ConfigModule } from "@nestjs/config";
-import { parseEnv } from "./config/env";
+import { ConfigModule, ConfigService } from "@nestjs/config";
+import { AppEnv, parseEnv } from "./config/env";
 import { PrismaModule } from "./prisma/prisma.module";
 import { AuthModule } from "./auth/auth.module";
 import { OrganisationsModule } from "./organisations/organisations.module";
@@ -36,7 +36,12 @@ import { TelemetryModule } from "./telemetry/telemetry.module";
       cache: true,
       validate: parseEnv,
     }),
-    ThrottlerModule.forRoot([{ ttl: 60_000, limit: 300 }]),
+    ThrottlerModule.forRootAsync({
+      inject: [ConfigService],
+      useFactory: (config: ConfigService<AppEnv, true>) => [
+        { ttl: 60_000, limit: config.get("RATE_LIMIT_PER_MINUTE", { infer: true }) },
+      ],
+    }),
     // Infrastructure
     PrismaModule,
     LlmModule,

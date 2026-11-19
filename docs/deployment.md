@@ -16,7 +16,7 @@ cd apps/agent-service && AGENT_SERVICE_URL=... uv run uvicorn agent_service.main
 ## Environment variables
 All documented in `.env.example` and validated at boot (Zod):
 
-- Core: `NODE_ENV`, `PORT`, `LOG_LEVEL`, `REDIS_URL`
+- Core: `NODE_ENV`, `PORT`, `LOG_LEVEL`, `REDIS_URL`, `RATE_LIMIT_PER_MINUTE` (per-IP global limit, default 300; raise only for controlled load tests)
 - Database: `DATABASE_URL` (app_owner), `DATABASE_TENANT_URL` (app_user)
 - Auth: `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, TTLs, `WEB_APP_ORIGIN`
 - Agents: `AGENT_LLM_PROVIDER` (mock|openai|anthropic), `AGENT_LLM_MODEL`,
@@ -42,6 +42,48 @@ All documented in `.env.example` and validated at boot (Zod):
 - Error correlation: every response carries `x-request-id`; error envelopes echo
   `requestId`, matching the JSON access log line. Sentry/OpenTelemetry remain optional
   additions (no SDK wired yet — see TASKS.md).
+- Monitoring: `infrastructure/monitoring` provisions Prometheus (scrape config +
+  6 alert rules) and Grafana (API dashboard). Rules are validated with `promtool`;
+  see `infrastructure/monitoring/README.md`.
+
+## Backups and restore
+
+```bash
+# Requires postgresql-client (pg_dump / pg_restore).
+pnpm db:backup                      # writes backups/ai_sales_<UTC>.dump + .sha256
+# Keep the last 30 locally: BACKUP_KEEP=30 pnpm db:backup
+# Off-site copy is the operator's responsibility (e.g. S3 with versioning + Object Lock).
+
+# Restore into an EXPLICIT empty/target database, never DATABASE_URL:
+RESTORE_FILE=backups/ai_sales_....dump \
+  TARGET_DATABASE_URL=postgresql://app_owner:.../ai_sales_restore \
+  pnpm db:restore                   # interactive confirmation requires the db name
+# Scripted drill only: CONFIRM_RESTORE=1 pnpm db:restore
+DATABASE_URL="$TARGET_DATABASE_URL" DATABASE_RLS_URL="$TARGET_DATABASE_URL" \
+  pnpm --filter @platform/db rls:apply   # restore grants/policies (dump omits privileges)
+DATABASE_URL="$TARGET_DATABASE_URL" pnpm --filter @platform/db exec prisma migrate status
+```
+
+The restore script refuses `postgres` as a target and refuses a target equal to
+`DATABASE_URL`. It uses `--clean --if-exists --single-transaction --exit-on-error`.
+### Restore drill result (local, 2026-11-19)
+
+- Dump of `ai_sales_platform` restored into a fresh `ai_sales_restore_drill`
+  database with `pnpm db:restore` (`--clean --single-transaction`).
+- Row counts matched the source exactly: 2 organisations, 108 leads, 4 users,
+  1 workflow execution. `prisma migrate status` reported all 7 migrations
+  applied; `pnpm --filter @platform/db rls:apply` restored RLS grants/policies.
+- A deliberately inserted encrypted credential was rotated with
+  `pnpm --filter @platform/db db:rotate-key` (old key → new key), verified by
+  decrypting with the new key, and a second run reported "already rotated".
+- **Client-version caveat:** pg_dump/pg_restore major version must be <= the
+  server version. The local client (v18) cannot restore into Postgres 16; the
+  drill used the Postgres 16 client from the `aisales-postgres` container.
+  On AWS, use the client matching RDS (or `pg_dump` from a matching container).
+- Scratch database and temporary dumps were removed afterwards.
+
+Secret rotation: `docs/secret-rotation.md`; vault/TOTP re-encryption:
+`pnpm --filter @platform/db db:rotate-key -- --dry-run` (see runbook).
 
 ## CI/CD
 GitHub Actions (`.github/workflows/ci.yml`): lint, typecheck, unit tests, RLS coverage,
@@ -58,5 +100,7 @@ and the full e2e suite against an ephemeral Postgres with the two DB roles provi
 
 ## Known production gaps (tracked in TASKS.md Phase 9)
 - Real provider adapters (WhatsApp/voice/CRM/payments) need credentials and webhook endpoints.
-- Load testing, alerting dashboards, a staging deploy, and a backup/restore drill are not
-  yet performed (k6 script exists in `infrastructure/load-tests`).
+- A staging deploy, off-site backup storage, and external alert routing are not yet
+  configured. Load-test results, alerts and the local restore drill are documented in
+  `infrastructure/load-tests`, `infrastructure/monitoring` and the TASKS.md session log.
+- Overall launch gates are tracked in `docs/production-readiness.md`.
