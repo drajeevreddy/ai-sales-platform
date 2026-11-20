@@ -137,12 +137,15 @@ $SSH "$REMOTE" bash -s <<'REMOTE_BUILD'
 set -euo pipefail
 cd /opt/app
 pnpm install --frozen-lockfile 2>&1 | tail -2
-pnpm approve-builds @prisma/client @prisma/engines prisma esbuild >/dev/null 2>&1 || true
+echo "==> build: prisma generate"
 pnpm --filter @platform/db exec prisma generate --schema=packages/db/prisma/schema.prisma 2>&1 | tail -1
+echo "==> build: packages"
 pnpm --filter @platform/db build
 pnpm --filter @platform/config build
 pnpm --filter @platform/shared-types build
-pnpm --filter @platform/api build 2>&1 | tail -1
+echo "==> build: api"
+pnpm --filter @platform/api build
+echo "==> build: web"
 cd apps/web
 NODE_OPTIONS="--max-old-space-size=1400" pnpm exec next build 2>&1 | tail -3
 REMOTE_BUILD
