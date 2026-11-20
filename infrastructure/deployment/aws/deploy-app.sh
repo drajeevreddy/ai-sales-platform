@@ -100,19 +100,27 @@ REMOTE_SETUP
 #    RDS master user owns the databases and tables; see ADR-0002.
 # ---------------------------------------------------------------------------
 echo "==> Creating database roles..."
-$SSH "$REMOTE" bash -s <<REMOTE_DB
-set -uo pipefail
-set -a; source /opt/app/.env; set +a
-export PGPASSWORD="\$(echo "\$DATABASE_URL" | sed -n 's|.*://[^:]*:\([^@]*\)@.*|\1|p')"
-PSQL="psql -h ${DB_ENDPOINT} -U ${DB_MASTER_USER} -d ${DB_MAIN_DB} -v ON_ERROR_STOP=1 -w"
-\$PSQL -c "DO \$\$ BEGIN
-  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='app_owner') THEN
-    EXECUTE 'CREATE ROLE app_owner LOGIN PASSWORD ''' || '$APP_USER_PASSWORD' || '''';
-  ELSE EXECUTE 'ALTER ROLE app_owner LOGIN PASSWORD ''' || '$APP_USER_PASSWORD' || ''''; END IF;
-  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='app_user') THEN
-    EXECUTE 'CREATE ROLE app_user LOGIN PASSWORD ''' || '$APP_USER_PASSWORD' || '''';
-  ELSE EXECUTE 'ALTER ROLE app_user LOGIN PASSWORD ''' || '$APP_USER_PASSWORD' || ''''; END IF;
-END \$\$;"
+$SSH "$REMOTE" APP_USER_PASSWORD="$APP_USER_PASSWORD" bash -s <<'REMOTE_DB'
+set -euo pipefail
+cd /opt/app
+set -a; source .env; set +a
+# psql accepts a URL directly; strip Prisma's ?schema parameter. The password
+# is passed as a psql variable so no shell or SQL quoting is needed.
+PSQL_URL="${DATABASE_URL%%\?*}"
+psql "$PSQL_URL" -v ON_ERROR_STOP=1 -w -v app_pw="$APP_USER_PASSWORD" <<'SQL'
+SELECT 'CREATE ROLE app_owner LOGIN PASSWORD ' || quote_literal(:'app_pw')
+WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'app_owner')
+\gexec
+SELECT 'ALTER ROLE app_owner LOGIN PASSWORD ' || quote_literal(:'app_pw')
+WHERE EXISTS (SELECT FROM pg_roles WHERE rolname = 'app_owner')
+\gexec
+SELECT 'CREATE ROLE app_user LOGIN PASSWORD ' || quote_literal(:'app_pw')
+WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'app_user')
+\gexec
+SELECT 'ALTER ROLE app_user LOGIN PASSWORD ' || quote_literal(:'app_pw')
+WHERE EXISTS (SELECT FROM pg_roles WHERE rolname = 'app_user')
+\gexec
+SQL
 REMOTE_DB
 
 # ---------------------------------------------------------------------------
