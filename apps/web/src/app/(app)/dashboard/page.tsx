@@ -106,7 +106,7 @@ export default function OverviewPage() {
               value={data ? formatNumber(data.pipeline.openValue) : "—"}
               hint={
                 data
-                  ? `${formatNumber(data.pipeline.wonCount)} won · ${formatNumber(data.pipeline.lostCount)} lost`
+                  ? `${formatNumber(data.pipeline.wonCount)} won, ${formatNumber(data.pipeline.lostCount)} lost`
                   : undefined
               }
             />
@@ -121,7 +121,7 @@ export default function OverviewPage() {
                     aria-label="Metric"
                     value={metric}
                     onChange={(event) => setMetric(event.target.value as SeriesMetric)}
-                    className="h-8 w-32"
+                    className="h-9 w-40"
                   >
                     <option value="leads">Leads</option>
                     <option value="messages">Messages</option>
@@ -131,7 +131,7 @@ export default function OverviewPage() {
                     aria-label="Range"
                     value={String(range)}
                     onChange={(event) => setRange(Number(event.target.value))}
-                    className="h-8 w-32"
+                    className="h-9 w-40"
                   >
                     <option value="7">Last 7 days</option>
                     <option value="30">Last 30 days</option>
@@ -164,9 +164,9 @@ export default function OverviewPage() {
                             {formatNumber(stage.count)}
                           </span>
                         </div>
-                        <div className="h-2 rounded-full bg-muted">
+                        <div data-meter-track="" className="h-2 bg-muted">
                           <div
-                            className="h-2 rounded-full bg-primary"
+                            className="h-2 bg-primary" data-meter-fill=""
                             style={{ width: `${Math.max((stage.count / max) * 100, 2)}%` }}
                           />
                         </div>
@@ -193,7 +193,7 @@ export default function OverviewPage() {
                   href="/approvals"
                   className="flex items-center gap-1 text-sm text-primary hover:underline"
                 >
-                  View all <ArrowRight className="size-3.5" aria-hidden="true" />
+                  View all
                 </Link>
               </CardHeader>
               <CardContent className="space-y-3">
@@ -242,7 +242,7 @@ export default function OverviewPage() {
                   href="/workflows"
                   className="flex items-center gap-1 text-sm text-primary hover:underline"
                 >
-                  View all <ArrowRight className="size-3.5" aria-hidden="true" />
+                  View all
                 </Link>
               </CardHeader>
               <CardContent className="space-y-3">

@@ -10,6 +10,7 @@ import { Topbar } from "@/components/app/topbar";
 import { useSession } from "@/lib/session";
 import { useOrgStore } from "@/lib/stores";
 import type { MembershipDto } from "@/lib/types";
+import "./hallmark-app.css";
 
 /**
  * Authenticated shell. Guarantees, in order:
@@ -48,7 +49,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
   if (session.isPending) {
     return (
-      <div className="flex min-h-screen">
+      <div className="hallmark-app flex min-h-screen">
         <div className="hidden w-60 shrink-0 border-r lg:block">
           <Skeleton className="mx-4 mt-6 h-6 w-40" />
           <div className="mt-4 space-y-2 px-4">
@@ -94,7 +95,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div className="flex min-h-screen">
+    <div className="hallmark-app flex min-h-screen">
       <Sidebar />
       <div className="flex min-w-0 flex-1 flex-col">
         <Topbar />

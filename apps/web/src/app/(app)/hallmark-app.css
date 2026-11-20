@@ -1,0 +1,127 @@
+/* Hallmark · shape: app screen · genre: modern-minimal · theme: Wayfind (deal 2/3) · redesign: full
+ * nav: the project's sidebar and top bar · signature: the figures-and-funnel overview board · states: loading, empty, error, full
+ * axes: light/mono/cool · posture: committed · contrast: pass · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H5 E4 S5 R5 V4 · weakest: P, the tool already argues for supervised automation; the figures board now leads the screen */
+@import url("./tokens.css");
+@import url("./base.css");
+
+.hallmark-app {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-body);
+  font-variant-numeric: tabular-nums;
+}
+.hallmark-app :focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+.hallmark-app .bg-background { background-color: var(--color-paper); }
+.hallmark-app .bg-card { background-color: var(--color-paper-3); }
+.hallmark-app .text-card-foreground { color: var(--color-ink); }
+.hallmark-app .text-foreground { color: var(--color-ink); }
+.hallmark-app .text-muted-foreground { color: var(--color-muted); }
+.hallmark-app .text-primary { color: var(--color-accent); }
+.hallmark-app .border { border-color: var(--color-ink-rule); }
+.hallmark-app .border-b,
+.hallmark-app .border-t { border-color: var(--color-rule); }
+.hallmark-app .rounded-md,
+.hallmark-app .rounded-lg,
+.hallmark-app .rounded-xl { border-radius: 0; }
+.hallmark-app .shadow-sm { box-shadow: none; }
+.hallmark-app .bg-primary { background-color: var(--color-accent); }
+.hallmark-app .bg-muted { background-color: var(--color-paper-2); }
+.hallmark-app .bg-secondary { background-color: var(--color-paper-2); }
+.hallmark-app .text-primary-foreground { color: var(--color-accent-ink); }
+
+/* The shell: one border under the top bar, a ruled sidebar, no floating cards. */
+.hallmark-app header,
+.hallmark-app aside { border-right: var(--rule-bar) solid var(--color-ink-rule); }
+.hallmark-app aside .bg-primary\/10 { background-color: var(--color-paper-2); }
+
+/* Stat figures: a tabular row parted by hairlines, not four rounded tiles. */
+.hallmark-app .stat-card,
+.hallmark-app [data-stat-card] {
+  border: var(--rule-bar) solid var(--color-ink-rule);
+  border-radius: 0;
+  box-shadow: none;
+}
+.hallmark-app .stat-card p:first-child,
+.hallmark-app [data-stat-label] {
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+  letter-spacing: 0;
+}
+.hallmark-app .stat-card p:nth-child(2),
+.hallmark-app [data-stat-value] {
+  font-size: var(--text-2xl);
+  font-weight: 800;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Controls: 2px square edges and a 3:1 field boundary. */
+.hallmark-app input,
+.hallmark-app select,
+.hallmark-app textarea {
+  border: 1px solid var(--color-muted);
+  border-radius: 0;
+  background: var(--color-paper-3);
+  color: var(--color-ink);
+  outline: 2px solid transparent;
+  outline-offset: -3px;
+}
+.hallmark-app input:focus-visible,
+.hallmark-app select:focus-visible,
+.hallmark-app textarea:focus-visible {
+  outline-color: var(--color-focus);
+  border-color: var(--color-ink-2);
+}
+.hallmark-app button,
+.hallmark-app [role="switch"] {
+  border-radius: 0;
+}
+.hallmark-app [role="switch"] {
+  border: var(--rule-bar) solid var(--color-ink-rule);
+  background: var(--color-paper-2);
+  transition: background-color var(--dur-micro) steps(1);
+}
+.hallmark-app [role="switch"][aria-checked="true"] {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+}
+.hallmark-app [role="switch"] > span {
+  transition: transform var(--dur-micro) var(--ease-in-out);
+}
+
+/* Tables read as a board: hairline rules, tabular figures, sentence-case heads. */
+.hallmark-app th,
+.hallmark-app [data-table-head] {
+  font-weight: 500;
+  color: var(--color-muted);
+  text-transform: none;
+  letter-spacing: 0;
+  border-bottom: var(--rule-bar) solid currentColor;
+}
+.hallmark-app td { border-bottom: var(--rule-hair) solid var(--color-rule); }
+.hallmark-app [data-meter-track] { background: var(--color-paper-2); border-radius: 0; }
+.hallmark-app [data-meter-fill] { background: var(--color-accent); border-radius: 0; }
+
+/* Eight states: press and disabled are visible without moving the layout. */
+.hallmark-app button:active,
+.hallmark-app a:active { transform: translateY(1px); }
+.hallmark-app button:disabled,
+.hallmark-app [aria-disabled="true"] { opacity: 0.55; cursor: not-allowed; }
+
+/* Dark mode is derived from the app's existing global theme tokens. */
+.dark .hallmark-app {
+  --color-paper: var(--background);
+  --color-paper-2: var(--muted);
+  --color-paper-3: var(--card);
+  --color-ink: var(--foreground);
+  --color-muted: var(--muted-foreground);
+  --color-rule: var(--border);
+  --color-ink-rule: var(--border);
+  --color-accent: var(--primary);
+  --color-accent-ink: var(--primary-foreground);
+  --color-focus: var(--ring);
+}

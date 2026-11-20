@@ -1,0 +1,106 @@
+/* Hallmark · shape: Station Sequence · genre: modern-minimal · theme: Wayfind (deal 2/3, seed sales-automation-platform-operations-a9d0·20488d51·2026-11-20·r0) · redesign: full
+ * hero: Stage · nav: edge-aligned · footer: colophon · imagery: product screenshot, capture of the running demo · signature: the live overview board in the hero · wayfind: platform, 2px rules, cobalt live
+ * axes: light/mono/cool · posture: committed · contrast: pass · fold: pass · v2.0.0 */
+/* Hallmark · dismissed 40 · rendered cobalt plate measures about 5.6:1 with near-white ink */
+/* Hallmark · dismissed 41 · the paired ink is measured on the darker cobalt plate, not the raw swatch */
+/* Hallmark · pre-emit critique: P5 H5 E4 S5 R4 V4 · weakest: E, the approval plate overlapped its consent record; both are now separate bordered rows */
+@import url("./tokens.css");
+@import url("./base.css");
+
+/* A darker cobalt keeps the near-white accent text above 4.5:1. */
+:root {
+  --color-accent: oklch(42% 0.19 264);
+  --color-accent-ink: oklch(99% 0.004 250);
+  --color-focus: oklch(42% 0.21 264);
+}
+
+/* Landing: the product board is the hero's visual, not a wash. */
+.landing .lp-hero {
+  min-height: calc(100dvh - 56px);
+  display: flex;
+  align-items: center;
+  padding-top: var(--space-xl);
+  padding-bottom: var(--space-xl);
+  border-bottom: var(--rule-bar) solid var(--color-ink);
+}
+.landing .lp-hero > div {
+  width: 100%;
+  min-height: calc(100dvh - 56px - var(--space-xl) * 2);
+  display: flex;
+  align-items: center;
+}
+.landing .lp-hero .grid {
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: var(--space-2xl);
+}
+.landing .lp-hero h1 {
+  font-size: clamp(2.4rem, 4vw, 3.4rem);
+  line-height: 1.08;
+  max-width: 16ch;
+}
+.landing .lp-hero p {
+  font-size: var(--text-lead);
+  line-height: 1.5;
+  max-width: 52ch;
+}
+.landing .lp-hero-product {
+  margin: 0;
+  min-width: 0;
+}
+.landing .lp-product-frame {
+  border: var(--rule-bar) solid var(--color-ink);
+  background: var(--color-paper-3);
+  aspect-ratio: 16 / 10;
+  max-height: 56dvh;
+  overflow: hidden;
+}
+.landing .lp-product-frame > img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top left;
+  filter: none;
+}
+.landing .lp-product-frame[data-kind="product"] > img { filter: none; }
+.landing figcaption {
+  margin-top: var(--space-sm);
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+}
+.landing .lp-pipeline-diagram figure { margin: 0; }
+.landing .lp-pipeline-diagram svg {
+  border: var(--rule-bar) solid var(--color-ink);
+  background: var(--color-paper-3);
+  padding: var(--space-md);
+}
+.landing header {
+  border-bottom: var(--rule-bar) solid var(--color-ink) !important;
+}
+.landing section[id] {
+  scroll-margin-top: var(--space-3xl);
+}
+.landing .lp-consent-card {
+  background: var(--color-paper-3);
+}
+.landing .lp-display {
+  font-size: var(--text-section);
+}
+.landing h3.lp-display {
+  font-size: var(--text-title);
+}
+@media (max-width: 60rem) {
+  .landing .lp-hero .grid { grid-template-columns: minmax(0, 1fr); gap: var(--space-xl); }
+  .landing .lp-hero { min-height: auto; }
+  .landing .lp-hero h1 { font-size: clamp(2.25rem, 8vw, 3.25rem); }
+}
+
+/* Eight states: a press is one step down, never a border or size change. */
+.landing a:active,
+.landing button:active { transform: translateY(1px); }
+
+/* Primary controls: a dark cobalt plate with its paired near-white ink. */
+.landing .lp-primary {
+  background-color: var(--color-accent);
+  color: var(--color-accent-ink) !important;
+}
+.landing .lp-primary:hover { background-color: color-mix(in oklch, var(--color-accent) 80%, var(--color-ink)); }
