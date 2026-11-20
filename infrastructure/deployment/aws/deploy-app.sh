@@ -198,9 +198,12 @@ sudo mv /tmp/aisales-web.service /etc/systemd/system/aisales-web.service
 sudo mv /tmp/aisales-purge.service /etc/systemd/system/aisales-purge.service
 sudo mv /tmp/aisales-purge.timer /etc/systemd/system/aisales-purge.timer
 sudo systemctl daemon-reload
-sudo systemctl enable --now aisales-api
+# `enable --now` is a no-op when a service is already running: always restart so
+# a redeploy actually picks up newly built code (and env changes).
+sudo systemctl enable aisales-api aisales-web
+sudo systemctl restart aisales-api
 sleep 4
-sudo systemctl enable --now aisales-web
+sudo systemctl restart aisales-web
 # Daily deletion-purge job (14-day grace period; see aisales-purge.timer).
 sudo systemctl enable --now aisales-purge.timer
 sudo systemctl reload nginx
