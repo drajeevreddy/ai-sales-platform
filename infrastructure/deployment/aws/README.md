@@ -51,6 +51,10 @@ After deploy: `http://<EC2_PUBLIC_IP>` (URL printed at the end of deploy-app.sh)
 - HTTP only until you attach a domain — for TLS: point a domain at the IP, then
   `sudo dnf install certbot python3-certbot-nginx && sudo certbot --nginx` on the box,
   and update `APP_BASE_URL`/`WEB_APP_ORIGIN` in `/opt/app/.env` + restart services.
+- The kit writes `COOKIE_SECURE=false` because browsers discard Secure cookies
+  over plain HTTP (login would otherwise succeed but every later request 401s).
+  **After enabling HTTPS, set `COOKIE_SECURE=true` in `/opt/app/.env` and restart
+  `aisales-api`.**
 
 ## 4. Operations
 

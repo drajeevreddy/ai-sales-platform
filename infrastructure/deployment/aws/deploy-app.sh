@@ -99,6 +99,10 @@ DATABASE_URL=postgresql://${DB_MASTER_USER}:$(python3 -c "import urllib.parse,sy
 DATABASE_TENANT_URL=postgresql://app_user:$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(sys.argv[1], safe=''))" "$APP_USER_PASSWORD")@${DB_ENDPOINT}:5432/${DB_MAIN_DB}?schema=public
 APP_BASE_URL=http://${EC2_PUBLIC_IP}
 WEB_APP_ORIGIN=http://${EC2_PUBLIC_IP}
+# This deployment has no TLS yet: browsers discard Secure cookies over HTTP,
+# which would make every authenticated request 401. Flip to true after adding
+# a domain + certbot and switching APP_BASE_URL/WEB_APP_ORIGIN to https.
+COOKIE_SECURE=false
 API_ORIGIN=http://localhost:4000
 ENV
 chmod 600 .env

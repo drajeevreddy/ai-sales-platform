@@ -22,6 +22,10 @@ const EnvSchema = z.object({
   REFRESH_TOKEN_TTL_SECONDS: z.coerce.number().int().positive().default(2_592_000),
 
   WEB_APP_ORIGIN: z.string().default("http://localhost:3000"),
+  /** Override the `Secure` flag on auth cookies. Defaults to true in production.
+   *  Set to "false" only for an HTTP-only deployment (no TLS) — browsers will
+   *  otherwise discard the cookies and every authenticated request will 401. */
+  COOKIE_SECURE: z.enum(["true", "false"]).optional(),
   /** Per-IP global rate limit. Raise only in controlled load-test environments. */
   RATE_LIMIT_PER_MINUTE: z.coerce.number().int().positive().max(100_000).default(300),
 });

@@ -38,6 +38,8 @@ export class AuthController {
   ) {}
 
   private isSecure(): boolean {
+    const configured = this.config.get("COOKIE_SECURE");
+    if (configured !== undefined) return configured === "true";
     return this.config.get("NODE_ENV", { infer: true }) === "production";
   }
 
