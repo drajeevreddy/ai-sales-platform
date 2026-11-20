@@ -25,17 +25,20 @@ set -a; source "$SECRETS_FILE"; set +a
 # 1. Package the working tree (no node_modules, build output, or secrets)
 # ---------------------------------------------------------------------------
 echo "==> Packaging source from $REPO_ROOT..."
+cd "$REPO_ROOT"   # tar paths below are repo-root relative; DEPLOY_DIR is absolute
 TARBALL="/tmp/aisales-src.tar.gz"
-tar --exclude='node_modules' --exclude='.next' --exclude='.env' --exclude='.env.*' \
+tar --exclude='node_modules' --exclude='.next' --exclude='.env' \
+    --exclude='.env.local' --exclude='.env.development' --exclude='.env.test' \
+    --exclude='.env.production' \
     --exclude='*.pem' --exclude='.aws-secrets.env' --exclude='.git' \
     --exclude='dist' --exclude='.impeccable' --exclude='.turbo' \
     --exclude='coverage' --exclude='.pytest_cache' --exclude='.venv' \
     --exclude='__pycache__' --exclude='.ruff_cache' --exclude='.mypy_cache' \
     -czf "$TARBALL" \
     apps packages database docs infrastructure/deployment/aws \
-    AGENTS.md ARCHITECTURE.md TASKS.md README.md CONTRIBUTING.md package.json \
+    AGENTS.md ARCHITECTURE.md TASKS.md README.md package.json \
     pnpm-workspace.yaml pnpm-lock.yaml tsconfig.base.json .env.example \
-    eslint.config.mjs .prettierrc 2>/dev/null
+    eslint.config.mjs .prettierrc
 echo "    $(du -h "$TARBALL" | cut -f1)"
 
 # App-user password (tenant runtime role) — generated once, reused on redeploys.
@@ -62,16 +65,25 @@ sudo rm -rf /opt/app/apps /opt/app/packages /opt/app/database /opt/app/docs /opt
 sudo tar -xzf /tmp/app.tar.gz -C /opt
 sudo chown -R ec2-user:ec2-user /opt/app
 cd /opt/app
+# Regenerating these on every redeploy would silently revoke every session and
+# make existing encrypted credentials/TOTP secrets undecryptable. Reuse them.
+existing_secret() { grep -m1 "^$1=" .env 2>/dev/null | cut -d= -f2- || true; }
+JWT_ACCESS_SECRET="$(existing_secret JWT_ACCESS_SECRET)"; [[ -n "$JWT_ACCESS_SECRET" ]] || JWT_ACCESS_SECRET="$(openssl rand -hex 48)"
+JWT_REFRESH_SECRET="$(existing_secret JWT_REFRESH_SECRET)"; [[ -n "$JWT_REFRESH_SECRET" ]] || JWT_REFRESH_SECRET="$(openssl rand -hex 48)"
+CREDENTIAL_ENCRYPTION_KEY="$(existing_secret CREDENTIAL_ENCRYPTION_KEY)"; [[ -n "$CREDENTIAL_ENCRYPTION_KEY" ]] || CREDENTIAL_ENCRYPTION_KEY="$(openssl rand -hex 32)"
+METRICS_TOKEN="$(existing_secret METRICS_TOKEN)"; [[ -n "$METRICS_TOKEN" ]] || METRICS_TOKEN="$(openssl rand -hex 24)"
+
 cat > .env <<ENV
 NODE_ENV=production
 PORT=4000
 LOG_LEVEL=info
 REDIS_URL=redis://localhost:6379
-JWT_ACCESS_SECRET=$(openssl rand -hex 48)
-JWT_REFRESH_SECRET=$(openssl rand -hex 48)
+JWT_ACCESS_SECRET=${JWT_ACCESS_SECRET}
+JWT_REFRESH_SECRET=${JWT_REFRESH_SECRET}
 ACCESS_TOKEN_TTL_SECONDS=900
 REFRESH_TOKEN_TTL_SECONDS=2592000
-CREDENTIAL_ENCRYPTION_KEY=$(openssl rand -hex 32)
+CREDENTIAL_ENCRYPTION_KEY=${CREDENTIAL_ENCRYPTION_KEY}
+METRICS_TOKEN=${METRICS_TOKEN}
 AGENT_LLM_PROVIDER=mock
 DATABASE_URL=postgresql://${DB_MASTER_USER}:$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(sys.argv[1], safe=''))" "$DB_PASSWORD")@${DB_ENDPOINT}:5432/${DB_MAIN_DB}?schema=public
 DATABASE_TENANT_URL=postgresql://app_user:$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(sys.argv[1], safe=''))" "$APP_USER_PASSWORD")@${DB_ENDPOINT}:5432/${DB_MAIN_DB}?schema=public
@@ -173,7 +185,7 @@ cat <<EOF
 
 ✔ Deployed
   URL:       http://$EC2_PUBLIC_IP
-  Demo login: DEPLOY_SEED=1 rerun, then "Use the demo account" on /login
+  Demo login: DEMO_SEED=1 (if seeded), then "Use the demo account" on /login
   SSH:       ssh -i $KEY_FILE ec2-user@$EC2_PUBLIC_IP
   Services:  sudo systemctl status aisales-api aisales-web
   Logs:      journalctl -u aisales-api -f | journalctl -u aisales-web -f

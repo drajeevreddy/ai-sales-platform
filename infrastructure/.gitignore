@@ -1,4 +1,4 @@
-
-# AWS deployment secrets (generated at deploy time)
-infrastructure/deployment/aws/.aws-secrets.env
-infrastructure/deployment/aws/*.pem
+# AWS deployment secrets (generated at deploy time).
+# Patterns are relative to this directory.
+deployment/aws/.aws-secrets.env
+deployment/aws/*.pem

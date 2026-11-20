@@ -32,7 +32,11 @@ All documented in `.env.example` and validated at boot (Zod):
   both stateless (all durable state in Postgres).
 - **Single tick worker**: the workflow timer scan is single-node in v1 — run exactly one
   instance (or add an advisory lock around `engine.tick()` before scaling out).
-- Secrets via a manager (SSM/Vault); never in images.
+- Secrets via a manager (SSM/Vault); never in images. The AWS kit generates them
+  locally in gitignored `infrastructure/deployment/aws/.aws-secrets.env` and writes
+  `/opt/app/.env` on the instance; `METRICS_TOKEN` is included there. Re-running
+  `deploy-app.sh` reuses existing JWT/vault/metrics secrets so sessions and encrypted
+  data survive redeploys.
 - **Server-Sent Events** (`/api/v1/events/stream`) need `proxy_buffering off` and a long
   read timeout at the proxy; the AWS nginx config already does this. The in-process event
   bus is single-node — add Redis pub/sub (or Postgres LISTEN/NOTIFY) before scaling the API.
