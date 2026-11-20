@@ -182,6 +182,8 @@ adapters activate only once connected and tested — the UI never claims they wo
 before then. Without an email provider, password-reset links are shown as an
 explicit sandbox value instead of being emailed.
 
+**Design system:** Hallmark Wayfind, locked in [`design.md`](design.md); browser QA evidence in `docs/qa-checklist.md`.
+
 **Governance:** engineering threat model (`docs/threat-model.md`), secret-rotation
 runbook (`docs/secret-rotation.md`), legal-review pack (`docs/legal-review-pack.md`)
 and evidence-based readiness gates (`docs/production-readiness.md`).
