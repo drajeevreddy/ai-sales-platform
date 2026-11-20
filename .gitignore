@@ -28,6 +28,3 @@ infrastructure/monitoring/metrics_token
 
 # Local database backups
 backups/
-
-# Hallmark design QA artifacts
-.hallmark/

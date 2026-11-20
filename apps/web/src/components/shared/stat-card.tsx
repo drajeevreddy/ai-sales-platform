@@ -21,15 +21,15 @@ export function StatCard({
   className?: string;
 }) {
   return (
-    <Card className={className} data-stat-card="">
+    <Card className={className}>
       <CardContent className="p-5">
-        <p data-stat-label="" className="text-[12.5px] font-medium text-muted-foreground">
+        <p className="text-[12.5px] font-medium tracking-[0.01em] text-muted-foreground">
           {label}
         </p>
         {loading ? (
           <Skeleton className="mt-2.5 h-8 w-24" />
         ) : (
-          <p data-stat-value="" className="mt-1.5 text-[1.65rem] font-semibold leading-none tabular-nums">
+          <p className="mt-1.5 text-[1.65rem] font-semibold leading-none tracking-[-0.01em] tabular-nums">
             {value}
           </p>
         )}

@@ -4,7 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 
 /* ---------------------------------------------------------------------------
-   Landing , dark, cinematic. One continuous pipeline carries the story;
+   Landing — dark, cinematic. One continuous pipeline carries the story;
    sections are stations along it, not feature cards.
 --------------------------------------------------------------------------- */
 
@@ -35,13 +35,13 @@ function Wordmark({ className = "" }: { className?: string }) {
   return (
     <span className={`inline-flex items-center gap-2.5 ${className}`}>
       <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
-        <path d="M3 15 L3 10 L9 10 L9 5 L17 5" fill="none" stroke="var(--color-accent)" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-        <circle cx="3" cy="15" r="2.1" fill="var(--color-paper)" stroke="var(--color-accent)" strokeWidth="1.5" />
-        <circle cx="17" cy="5" r="2.1" fill="var(--color-accent)" />
+        <path d="M3 15 L3 10 L9 10 L9 5 L17 5" fill="none" stroke="oklch(0.68 0.19 266)" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+        <circle cx="3" cy="15" r="2.1" fill="oklch(0.145 0.022 262)" stroke="oklch(0.68 0.19 266)" strokeWidth="1.5" />
+        <circle cx="17" cy="5" r="2.1" fill="oklch(0.68 0.19 266)" />
       </svg>
       <span
         className="text-[15px] tracking-[-0.02em] text-[var(--lp-ink)]"
-        style={{ fontFamily: "var(--font-display)", fontWeight: 800 }}
+        style={{ fontFamily: '"Bricolage Grotesque", system-ui, sans-serif', fontWeight: 640 }}
       >
         AI Sales Platform
       </span>
@@ -53,7 +53,7 @@ function LandingNav() {
   return (
     <header
       className="fixed inset-x-0 top-0 z-50 border-b border-[var(--lp-line-soft)]"
-      style={{ background: "var(--color-paper)" }}
+      style={{ background: "oklch(0.145 0.022 262 / 0.92)" }}
     >
       <nav className="mx-auto flex h-14 max-w-6xl items-center justify-between px-5 sm:px-8" aria-label="Main">
         <Link href="/" aria-label="AI Sales Platform home">
@@ -68,13 +68,13 @@ function LandingNav() {
         <div className="flex items-center gap-3">
           <Link
             href="/login"
-            className="whitespace-nowrap text-[13.5px] text-[var(--lp-ink-dim)] transition-colors hover:text-[var(--lp-ink)]"
+            className="text-[13.5px] text-[var(--lp-ink-dim)] transition-colors hover:text-[var(--lp-ink)]"
           >
             Sign in
           </Link>
           <Link
             href="/register"
-            className="lp-primary whitespace-nowrap rounded-none bg-[var(--lp-accent)] px-3.5 py-1.5 text-[13.5px] font-medium text-[var(--color-accent-ink)] transition-colors hover:bg-[var(--lp-accent-strong)]"
+            className="rounded-md bg-[var(--lp-accent)] px-3.5 py-1.5 text-[13.5px] font-medium text-[oklch(0.16_0.03_266)] transition-colors hover:bg-[var(--lp-accent-strong)]"
           >
             Start free
           </Link>
@@ -99,23 +99,23 @@ function PipelineDiagram() {
     <figure
       className="relative"
       role="img"
-      aria-label="Diagram: leads flow through qualification, outreach, an AI call, and land in the CRM , each handoff logged."
+      aria-label="Diagram: leads flow through qualification, outreach, an AI call, and land in the CRM — each handoff logged."
     >
       <svg viewBox="0 0 560 192" className="w-full" fill="none">
         <defs>
           <linearGradient id="lp-flow" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0" stopColor="var(--color-ink-rule)" />
-            <stop offset="1" stopColor="var(--color-accent)" />
+            <stop offset="0" stopColor="oklch(0.5 0.15 264)" />
+            <stop offset="1" stopColor="oklch(0.72 0.19 268)" />
           </linearGradient>
         </defs>
         {/* base flow line */}
-        <path d={path} stroke="var(--color-rule)" strokeWidth="1.5" />
+        <path d={path} stroke="oklch(0.4 0.05 264 / 0.6)" strokeWidth="1.5" />
         {/* stage ticks */}
         {nodes.slice(0, -1).map((n) => (
           <g key={n.x}>
             <path
               d={`M ${n.x} 96 V 132`}
-              stroke="var(--color-rule)"
+              stroke="oklch(0.4 0.05 264 / 0.5)"
               strokeWidth="1"
               strokeDasharray="2 4"
             />
@@ -123,7 +123,7 @@ function PipelineDiagram() {
               x={n.x}
               y={152}
               textAnchor="middle"
-              fill="var(--color-muted)"
+              fill="oklch(0.62 0.024 260)"
               fontSize="10"
               letterSpacing="1.5"
               style={{ fontFamily: "ui-monospace, monospace" }}
@@ -132,27 +132,27 @@ function PipelineDiagram() {
             </text>
           </g>
         ))}
-        <text x={524} y={152} textAnchor="middle" fill="var(--color-muted)" fontSize="10" letterSpacing="1.5" style={{ fontFamily: "ui-monospace, monospace" }}>
+        <text x={524} y={152} textAnchor="middle" fill="oklch(0.62 0.024 260)" fontSize="10" letterSpacing="1.5" style={{ fontFamily: "ui-monospace, monospace" }}>
           CRM
         </text>
         {/* nodes: rings light in sequence as the pulse passes */}
         {nodes.map((n, i) => (
           <g key={n.x} style={{ animation: `lp-node-light 6s linear ${i * 1.2}s infinite`, opacity: 0.99 }}>
-            <circle cx={n.x} cy={96} r="9" fill="var(--color-paper)" stroke="url(#lp-flow)" strokeWidth="1.5" />
-            <circle cx={n.x} cy={96} r="3" fill="var(--color-accent)" />
+            <circle cx={n.x} cy={96} r="9" fill="oklch(0.145 0.022 262)" stroke="url(#lp-flow)" strokeWidth="1.5" />
+            <circle cx={n.x} cy={96} r="3" fill="oklch(0.72 0.19 268)" />
           </g>
         ))}
         {/* travelling pulse */}
-        <circle r="4" fill="var(--color-accent)" style={{ offsetPath: `path("M 20 96 H 524")`, offsetRotate: "0deg", animation: "lp-pulse-travel 6s linear infinite" }}>
+        <circle r="4" fill="oklch(0.85 0.12 270)" style={{ offsetPath: `path("M 20 96 H 524")`, offsetRotate: "0deg", animation: "lp-pulse-travel 6s linear infinite" }}>
         </circle>
         {/* approval gate markers on the outreach and call edges */}
         <g>
-          <rect x={228} y={62} width={48} height={16} rx={4} fill="var(--color-ink)" stroke="var(--color-accent-2)" strokeWidth="1" />
-          <text x={252} y={73} textAnchor="middle" fill="var(--color-accent-2)" fontSize="9" letterSpacing="1" style={{ fontFamily: "ui-monospace, monospace" }}>
+          <rect x={228} y={62} width={48} height={16} rx={4} fill="oklch(0.18 0.024 262)" stroke="oklch(0.75 0.15 80 / 0.7)" strokeWidth="1" />
+          <text x={252} y={73} textAnchor="middle" fill="oklch(0.8 0.15 80)" fontSize="9" letterSpacing="1" style={{ fontFamily: "ui-monospace, monospace" }}>
             GATE
           </text>
-          <rect x={354} y={62} width={48} height={16} rx={4} fill="var(--color-ink)" stroke="var(--color-accent-2)" strokeWidth="1" />
-          <text x={378} y={73} textAnchor="middle" fill="var(--color-accent-2)" fontSize="9" letterSpacing="1" style={{ fontFamily: "ui-monospace, monospace" }}>
+          <rect x={354} y={62} width={48} height={16} rx={4} fill="oklch(0.18 0.024 262)" stroke="oklch(0.75 0.15 80 / 0.7)" strokeWidth="1" />
+          <text x={378} y={73} textAnchor="middle" fill="oklch(0.8 0.15 80)" fontSize="9" letterSpacing="1" style={{ fontFamily: "ui-monospace, monospace" }}>
             GATE
           </text>
         </g>
@@ -166,61 +166,55 @@ function PipelineDiagram() {
 
 function Hero() {
   return (
-    <section className="lp-hero relative pt-24 sm:pt-28">
+    <section className="relative overflow-hidden pt-28 sm:pt-36">
+      {/* a single soft stage light behind the pipeline — depth, not glow-splatter */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -top-40 right-[-10%] h-[560px] w-[560px] rounded-full opacity-[0.13]"
+        style={{ background: "radial-gradient(circle, oklch(0.68 0.19 266) 0%, transparent 65%)" }}
+      />
       <div className="mx-auto max-w-6xl px-5 sm:px-8">
         <div className="grid items-center gap-14 lg:grid-cols-[1.05fr_0.95fr]">
           <div>
-            <h1 className="lp-display text-[2.4rem] leading-[1.08] text-[var(--lp-ink)] sm:text-[3.25rem]">
-              The funnel runs.
-              <span className="block text-[var(--lp-ink-dim)]">You decide.</span>
+            <h1
+              className="lp-display text-[2.65rem] leading-[1.04] text-[var(--lp-ink)] sm:text-6xl lg:text-[4.35rem]"
+            >
+              Your sales funnel runs itself.
+              <span className="block text-[var(--lp-ink-dim)]">You keep the controls.</span>
             </h1>
-            <p className="mt-5 max-w-[52ch] text-[16px] leading-[1.55] text-[var(--lp-ink-dim)]">
-              Lead generation, outreach, calls and CRM sync, with approvals and consent checks.
+            <p className="mt-6 max-w-[52ch] text-[16.5px] leading-[1.65] text-[var(--lp-ink-dim)]">
+              Lead generation, outreach, AI voice calls, and CRM sync — one pipeline,
+              orchestrated end to end. Sensitive steps pause for human approval. Every
+              contact is consent-checked. Every action is logged.
             </p>
             <div className="mt-9 flex flex-wrap items-center gap-4">
               <Link
                 href="/register"
-                className="lp-primary whitespace-nowrap rounded-none bg-[var(--lp-accent)] px-5 py-2.5 text-[15px] font-medium text-[var(--color-accent-ink)] transition-colors hover:bg-[var(--lp-accent-strong)]"
+                className="rounded-md bg-[var(--lp-accent)] px-5 py-2.5 text-[15px] font-medium text-[oklch(0.16_0.03_266)] transition-colors hover:bg-[var(--lp-accent-strong)]"
               >
                 Start free
               </Link>
               <Link
                 href="/login"
-                className="whitespace-nowrap rounded-none border border-[var(--lp-line)] px-5 py-2.5 text-[15px] text-[var(--lp-ink-dim)] transition-colors hover:border-[var(--lp-accent-dim)] hover:text-[var(--lp-ink)]"
+                className="rounded-md border border-[var(--lp-line)] px-5 py-2.5 text-[15px] text-[var(--lp-ink-dim)] transition-colors hover:border-[var(--lp-accent-dim)] hover:text-[var(--lp-ink)]"
               >
                 Sign in
               </Link>
               <span className="text-[13px] text-[var(--lp-ink-faint)]">
-                Free plan: 100 leads, 200 messages, 10 AI calls a month
+                Free plan: 100 leads · 200 messages · 10 AI calls a month
               </span>
             </div>
           </div>
-          <figure className="lp-hero-product lp-reveal" data-reveal-delay="150">
-            <div
-              className="lp-product-frame"
-              data-slot="dashboard"
-              data-kind="product"
-              data-alt="Dashboard overview with leads, messages, calls and pipeline value"
-            >
-              <img
-                src="/product/dashboard.png"
-                alt="Platform dashboard showing leads, outreach, calls and pipeline value"
-                width={1440}
-                height={900}
-                fetchPriority="high"
-              />
-            </div>
-            <figcaption>
-              The live overview. Four figures, one funnel, nothing inferred.
-            </figcaption>
-          </figure>
+          <div className="lp-reveal" data-reveal-delay="150">
+            <PipelineDiagram />
+          </div>
         </div>
       </div>
     </section>
   );
 }
 
-/* Stations along the pipeline , a diagram with annotations, not cards. */
+/* Stations along the pipeline — a diagram with annotations, not cards. */
 const STATIONS = [
   {
     stage: "Discover",
@@ -230,22 +224,22 @@ const STATIONS = [
   {
     stage: "Qualify",
     agent: "Lead Generation Agent",
-    text: "Your ideal-customer profile sets the weights. Scores are computed by a transparent rubric , the model only explains, it doesn't decide.",
+    text: "Your ideal-customer profile sets the weights. Scores are computed by a transparent rubric — the model only explains, it doesn't decide.",
   },
   {
     stage: "Outreach",
     agent: "Outreach Agent",
-    text: "Personalised messages across email, WhatsApp, and SMS , only where a per-channel consent record exists. Replies are classified; opt-outs suppress instantly.",
+    text: "Personalised messages across email, WhatsApp, and SMS — only where a per-channel consent record exists. Replies are classified; opt-outs suppress instantly.",
   },
   {
     stage: "Call",
     agent: "Sales Calling Agent",
-    text: "An AI voice agent that says it's AI, works your qualification script, and books meetings , with human handoff one tap away.",
+    text: "An AI voice agent that says it's AI, works your qualification script, and books meetings — with human handoff one tap away.",
   },
   {
     stage: "Sync",
     agent: "CRM Integration Agent",
-    text: "Contacts, activities, deals, and call outcomes land in your CRM , idempotently, with conflict policies you choose.",
+    text: "Contacts, activities, deals, and call outcomes land in your CRM — idempotently, with conflict policies you choose.",
   },
 ];
 
@@ -263,15 +257,11 @@ function PipelineSection() {
         </p>
       </div>
 
-      <div className="lp-pipeline-diagram mt-14">
-        <PipelineDiagram />
-      </div>
-
       <ol className="mt-16 space-y-0 border-l border-[var(--lp-line-soft)] pl-0">
         {STATIONS.map((s, i) => (
           <li
             key={s.stage}
-            className="lp-reveal group relative border-b border-[var(--lp-line-soft)] py-8 pl-10 pr-2 transition-colors last:border-b-0 hover:bg-[var(--lp-bg-raised)] sm:pl-14"
+            className="lp-reveal group relative border-b border-[var(--lp-line-soft)] py-8 pl-10 pr-2 transition-colors last:border-b-0 hover:bg-[oklch(0.18_0.024_262_/_0.5)] sm:pl-14"
             data-reveal-delay={i * 60}
           >
             <span
@@ -281,7 +271,7 @@ function PipelineSection() {
             <div className="grid gap-2 sm:grid-cols-[190px_1fr] sm:gap-10">
               <div>
                 <h3 className="lp-display text-xl text-[var(--lp-ink)]">{s.stage}</h3>
-                <p className="mt-1 text-[13px] text-[var(--lp-ink-faint)]">
+                <p className="mt-1 font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--lp-ink-faint)]">
                   {s.agent}
                 </p>
               </div>
@@ -302,32 +292,32 @@ function ApprovalMock() {
     <figure className="relative">
       <div
         aria-hidden="true"
-        className="border border-[var(--lp-line)] bg-[var(--lp-bg-raised)] p-6"
+        className="rounded-lg border border-[var(--lp-line)] bg-[var(--lp-bg-raised)] p-4 shadow-[0_24px_60px_-24px_oklch(0.08_0.03_262_/_0.9)]"
       >
         <div className="flex items-center justify-between border-b border-[var(--lp-line-soft)] pb-3">
-          <span className="text-[13px] text-[var(--lp-ink-faint)]">
+          <span className="font-mono text-[10.5px] uppercase tracking-[0.12em] text-[var(--lp-ink-faint)]">
             Approval inbox · 1 pending
           </span>
-          <span className="bg-[var(--lp-warn)] px-2 py-0.5 text-[13px] text-[var(--color-ink)]">
+          <span className="font-mono text-[10.5px] uppercase tracking-[0.12em] text-[var(--lp-warn)]">
             awaiting decision
           </span>
         </div>
         <div className="pt-3">
           <div className="flex items-center justify-between gap-3">
             <span className="text-[14px] font-medium text-[var(--lp-ink)]">Campaign launch</span>
-            <span className="text-[13px] text-[var(--lp-ink-faint)]">
+            <span className="font-mono text-[10.5px] uppercase tracking-[0.1em] text-[var(--lp-ink-faint)]">
               campaign.launch
             </span>
           </div>
           <p className="mt-2 text-[13px] leading-relaxed text-[var(--lp-ink-dim)]">
-            Policy requires approval before launching “Robotics outreach Q4” to 3
+            Policy requires approval before launching “Robotics outreach — Q4” to 3
             consented contacts.
           </p>
           <div className="mt-4 flex gap-2">
-            <span className="lp-primary rounded-none bg-[var(--lp-accent)] px-3.5 py-1.5 text-[12.5px] font-medium text-[var(--color-accent-ink)]">
+            <span className="rounded-md bg-[var(--lp-accent)] px-3.5 py-1.5 text-[12.5px] font-medium text-[oklch(0.16_0.03_266)]">
               Approve
             </span>
-            <span className="rounded-none border border-[var(--lp-line)] px-3.5 py-1.5 text-[12.5px] text-[var(--lp-ink-dim)]">
+            <span className="rounded-md border border-[var(--lp-line)] px-3.5 py-1.5 text-[12.5px] text-[var(--lp-ink-dim)]">
               Reject
             </span>
           </div>
@@ -335,10 +325,10 @@ function ApprovalMock() {
       </div>
       <div
         aria-hidden="true"
-        className="lp-consent-card mt-4 hidden border-t border-[var(--lp-line)] pt-4 sm:block"
+        className="absolute -bottom-8 -left-4 hidden w-[62%] rounded-lg border border-[var(--lp-line)] bg-[var(--lp-bg-raised)] p-4 shadow-[0_24px_60px_-24px_oklch(0.08_0.03_262_/_0.9)] sm:block"
       >
         <div className="flex items-center justify-between border-b border-[var(--lp-line-soft)] pb-2.5">
-          <span className="text-[13px] text-[var(--lp-ink-faint)]">
+          <span className="font-mono text-[10.5px] uppercase tracking-[0.12em] text-[var(--lp-ink-faint)]">
             consent record
           </span>
         </div>
@@ -350,7 +340,7 @@ function ApprovalMock() {
           <div className="flex justify-between"><dt>granted_at</dt><dd>2026-11-14T09:12Z</dd></div>
         </dl>
       </div>
-      <figcaption className="mt-5 text-[13px] text-[var(--lp-ink-faint)]">
+      <figcaption className="mt-12 text-[12.5px] text-[var(--lp-ink-faint)] sm:mt-16">
         Product surfaces: the approval inbox and a per-channel consent record.
       </figcaption>
     </figure>
@@ -361,7 +351,7 @@ function ControlsSection() {
   return (
     <section
       id="controls"
-      className="scroll-mt-24 border-y border-[var(--lp-line-soft)] bg-[var(--lp-bg-raised)]"
+      className="scroll-mt-24 border-y border-[var(--lp-line-soft)] bg-[oklch(0.16_0.022_262)]"
     >
       <div className="mx-auto grid max-w-6xl items-center gap-16 px-5 py-24 sm:px-8 sm:py-32 lg:grid-cols-[1fr_0.9fr]">
         <div className="lp-reveal">
@@ -371,25 +361,25 @@ function ControlsSection() {
           <p className="mt-5 max-w-[56ch] text-[16px] leading-[1.65] text-[var(--lp-ink-dim)]">
             Agents act on their own inside the lines you set, and stop cold outside
             them. Campaign launches, first-time outreach, and CRM mutations can each
-            require a named human’s decision , recorded, timestamped, auditable.
+            require a named human’s decision — recorded, timestamped, auditable.
           </p>
           <dl className="mt-10 space-y-7">
             {[
               {
                 t: "Approval gates, per action",
-                d: "Campaign launches, first messages and CRM changes pause the pipeline. Each decision records the approver and a comment.",
+                d: "Decide which actions pause the pipeline: campaign launches, first messages, unusual call volumes, CRM changes. Decisions carry the approver's name and a comment.",
               },
               {
                 t: "Consent before contact",
-                d: "Consent records carry channel, source, purpose and timestamps. Uncertain consent blocks the send.",
+                d: "Channel-specific consent records with source, purpose, and timestamps. An uncertain consent is a blocked send — never a guess.",
               },
               {
                 t: "Suppression that sticks",
-                d: "Opt-outs, bounces and do-not-contact entries suppress every channel immediately.",
+                d: "Opt-outs, hard bounces, and do-not-contact entries suppress across every channel immediately. There is no path around them.",
               },
               {
                 t: "An audit trail that reads like a story",
-                d: "Imports, scores, messages, calls and syncs are attributed and inspectable in the dashboard.",
+                d: "Every import, score, message, call, and sync — attributed, timestamped, and inspectable from the dashboard.",
               },
             ].map((row, i) => (
               <div key={row.t} className="lp-reveal" data-reveal-delay={i * 60}>
@@ -419,7 +409,7 @@ function AgentsSection() {
     },
     {
       name: "Outreach",
-      line: "Starts conversations , only where it's allowed to.",
+      line: "Starts conversations — only where it's allowed to.",
       detail:
         "Templates with variables, campaign pacing limits, reply classification into nine outcomes, follow-up sequences that respect silence, and instant suppression on opt-out.",
     },
@@ -451,7 +441,7 @@ function AgentsSection() {
         {agents.map((a, i) => (
           <div
             key={a.name}
-            className="lp-reveal group grid gap-3 py-8 transition-colors hover:bg-[var(--lp-bg-raised)] sm:grid-cols-[240px_1fr] sm:gap-10 sm:px-4"
+            className="lp-reveal group grid gap-3 py-8 transition-colors hover:bg-[oklch(0.18_0.024_262_/_0.5)] sm:grid-cols-[240px_1fr] sm:gap-10 sm:px-4"
             data-reveal-delay={i * 60}
           >
             <div>
@@ -476,7 +466,7 @@ function IntegrationsSection() {
     { label: "Data & billing", items: ["Apollo.io", "Razorpay", "S3-compatible storage", "OpenAI", "Anthropic"] },
   ];
   return (
-    <section id="integrations" className="scroll-mt-24 border-y border-[var(--lp-line-soft)] bg-[var(--lp-bg-raised)]">
+    <section id="integrations" className="scroll-mt-24 border-y border-[var(--lp-line-soft)] bg-[oklch(0.16_0.022_262)]">
       <div className="mx-auto max-w-6xl px-5 py-24 sm:px-8 sm:py-32">
         <div className="lp-reveal flex flex-wrap items-end justify-between gap-6">
           <div className="max-w-[56ch]">
@@ -493,7 +483,7 @@ function IntegrationsSection() {
         <div className="mt-14 grid gap-x-10 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
           {groups.map((g, gi) => (
             <div key={g.label} className="lp-reveal" data-reveal-delay={gi * 70}>
-              <h3 className="text-[13px] text-[var(--lp-ink-faint)]">
+              <h3 className="font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--lp-ink-faint)]">
                 {g.label}
               </h3>
               <ul className="mt-4 space-y-2.5 border-t border-[var(--lp-line-soft)] pt-4">
@@ -526,11 +516,11 @@ function PlansSection() {
         </h2>
         <p className="mt-5 text-[16px] leading-[1.65] text-[var(--lp-ink-dim)]">
           Limits are enforced on the server, not the UI. Paid plans switch on with the
-          first billing cycle , the free plan is the full product in sandbox mode, not a
+          first billing cycle — the free plan is the full product in sandbox mode, not a
           toy.
         </p>
       </div>
-      <div className="mt-14 grid gap-px overflow-hidden border border-[var(--lp-line-soft)] bg-[var(--lp-line-soft)] sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mt-14 grid gap-px overflow-hidden rounded-lg border border-[var(--lp-line-soft)] bg-[var(--lp-line-soft)] sm:grid-cols-2 lg:grid-cols-4">
         {plans.map((p, i) => (
           <div
             key={p.name}
@@ -548,7 +538,7 @@ function PlansSection() {
               {p.limits.map((l) => (
                 <li key={l} className="flex items-start gap-2 text-[13.5px] text-[var(--lp-ink-dim)]">
                   <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" className="mt-[5px] shrink-0">
-                    <path d="M2 6.5 L5 9 L10 3.5" fill="none" stroke="var(--color-accent)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                    <path d="M2 6.5 L5 9 L10 3.5" fill="none" stroke="oklch(0.68 0.19 266)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
                   </svg>
                   {l}
                 </li>
@@ -575,12 +565,12 @@ function CtaFooter() {
           </h2>
           <p className="mx-auto mt-5 max-w-[52ch] text-[16px] leading-[1.65] text-[var(--lp-ink-dim)]">
             Import a list, set your ideal-customer profile, and watch the pipeline
-            work , every step visible, every sensitive action waiting for you.
+            work — every step visible, every sensitive action waiting for you.
           </p>
           <div className="mt-9 flex flex-wrap items-center justify-center gap-4">
             <Link
               href="/register"
-              className="lp-primary whitespace-nowrap rounded-none bg-[var(--lp-accent)] px-6 py-3 text-[15px] font-medium text-[var(--color-accent-ink)] transition-colors hover:bg-[var(--lp-accent-strong)]"
+              className="rounded-md bg-[var(--lp-accent)] px-6 py-3 text-[15px] font-medium text-[oklch(0.16_0.03_266)] transition-colors hover:bg-[var(--lp-accent-strong)]"
             >
               Start free
             </Link>
@@ -588,7 +578,7 @@ function CtaFooter() {
               href="/login"
               className="text-[14.5px] text-[var(--lp-ink-dim)] transition-colors hover:text-[var(--lp-ink)]"
             >
-              Sign in
+              Sign in →
             </Link>
           </div>
         </div>
@@ -597,8 +587,9 @@ function CtaFooter() {
         <div className="mx-auto flex max-w-6xl flex-col gap-6 px-5 py-10 sm:flex-row sm:items-center sm:justify-between sm:px-8">
           <Wordmark />
           <p className="max-w-[52ch] text-[12.5px] leading-relaxed text-[var(--lp-ink-faint)]">
-            Consent records, suppression lists, and audit trails on every plan.
-            Voice agents identify themselves as AI. Demo data is labelled.
+            Consent records, suppression lists, and audit trails included on every plan.
+            Voice agents identify themselves as AI. Demo data anywhere in the product is
+            labelled.
           </p>
         </div>
       </footer>
@@ -612,7 +603,7 @@ export function Landing() {
     <div className="landing">
       <a
         href="#pipeline"
-        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-[60] focus:rounded-none focus:bg-[var(--lp-accent)] focus:px-4 focus:py-2 focus:text-sm focus:text-[var(--color-ink)]"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-[60] focus:rounded-md focus:bg-[var(--lp-accent)] focus:px-4 focus:py-2 focus:text-sm focus:text-[oklch(0.16_0.03_266)]"
       >
         Skip to content
       </a>
