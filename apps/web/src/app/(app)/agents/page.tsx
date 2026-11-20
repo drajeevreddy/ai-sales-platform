@@ -53,13 +53,30 @@ export default function AgentsPage() {
   const toggle = useMutation({
     mutationFn: ({ type, enable }: { type: string; enable: boolean }) =>
       api.post(`/agents/${type}/${enable ? "enable" : "disable"}`),
-    onSuccess: (_data, variables) => {
-      toast.success(
-        `Agent ${variables.enable ? "enabled" : "disabled"}`,
+    // Update the cache immediately so the switch animates on click instead of
+    // waiting for a round trip; roll back if the API rejects the change.
+    onMutate: async ({ type, enable }) => {
+      await queryClient.cancelQueries({ queryKey: ["agents"] });
+      const previous = queryClient.getQueryData<AgentCard[]>(["agents"]);
+      queryClient.setQueryData<AgentCard[]>(["agents"], (old) =>
+        old?.map((agent) =>
+          agent.type === type
+            ? {
+                ...agent,
+                enabled: enable,
+                status: enable ? "Active" : "Disabled",
+              }
+            : agent,
+        ),
       );
+      return { previous };
+    },
+    onSuccess: (_data, variables) => {
+      toast.success(`Agent ${variables.enable ? "enabled" : "disabled"}`);
       void queryClient.invalidateQueries({ queryKey: ["agents"] });
     },
-    onError: (error) => {
+    onError: (error, _variables, context) => {
+      if (context?.previous) queryClient.setQueryData(["agents"], context.previous);
       toast.error(error instanceof ApiError ? error.message : "Action failed");
     },
   });

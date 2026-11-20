@@ -16,6 +16,62 @@ import { getSelectedOrgId } from "./stores";
 
 export const API_BASE = "/api/v1";
 
+// The access token is httpOnly, but login/refresh responses also return it in
+// the body. Reading only its `exp` claim lets us refresh BEFORE it expires, so
+// ordinary use never produces a 401 in the browser console.
+const ACCESS_EXP_KEY = "aisales:accessExp";
+const REFRESH_MARGIN_MS = 60_000;
+
+function isCredentialAttempt(path: string): boolean {
+  return (
+    path.startsWith("/auth/login") ||
+    path.startsWith("/auth/mfa/login") ||
+    path.startsWith("/auth/register") ||
+    path.startsWith("/auth/password-reset/")
+  );
+}
+
+function decodeAccessExpiry(token: unknown): number | null {
+  if (typeof token !== "string") return null;
+  try {
+    const part = token.split(".")[1];
+    if (!part) return null;
+    const padded = part.replace(/-/g, "+").replace(/_/g, "/").padEnd(
+      Math.ceil(part.length / 4) * 4, "=",
+    );
+    const payload = JSON.parse(atob(padded)) as { exp?: number };
+    return typeof payload.exp === "number" ? payload.exp * 1000 : null;
+  } catch {
+    return null;
+  }
+}
+
+function rememberToken(data: unknown): void {
+  if (typeof window === "undefined") return;
+  const token = (data as { accessToken?: unknown } | null)?.accessToken;
+  const exp = decodeAccessExpiry(token);
+  if (exp) localStorage.setItem(ACCESS_EXP_KEY, String(exp));
+}
+
+async function rememberTokenFromResponse(response: Response): Promise<void> {
+  if (!response.ok) return;
+  try {
+    const body = (await response.json()) as ApiResponse<unknown>;
+    rememberToken(body.data);
+  } catch {
+    // Ignore a malformed refresh body; the caller still knows the status.
+  }
+}
+
+async function refreshSession(): Promise<boolean> {
+  const response = await fetch(`${API_BASE}/auth/refresh`, {
+    method: "POST",
+    credentials: "include",
+  });
+  await rememberTokenFromResponse(response);
+  return response.ok;
+}
+
 export class ApiError extends Error {
   readonly statusCode: number;
   readonly code?: string;
@@ -61,6 +117,7 @@ let redirectingToLogin = false;
 function redirectToLogin(): void {
   if (typeof window === "undefined" || redirectingToLogin) return;
   redirectingToLogin = true;
+  localStorage.removeItem(ACCESS_EXP_KEY);
   window.location.assign("/login?reason=unauthenticated");
 }
 
@@ -103,6 +160,16 @@ async function parseErrorBody(response: Response): Promise<ApiError> {
 async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const { method = "GET", body, query, raw = false, retried = false } = options;
 
+  // Proactively rotate an expiring access token (unless this call is itself an
+  // auth endpoint) so `/auth/me` and friends don't emit avoidable 401s.
+  if (!retried && typeof window !== "undefined" && path !== "/auth/refresh" &&
+      path !== "/auth/logout" && !isCredentialAttempt(path)) {
+    const exp = Number(localStorage.getItem(ACCESS_EXP_KEY) ?? 0);
+    if (exp && Date.now() >= exp - REFRESH_MARGIN_MS) {
+      await refreshSession(); // failure falls through to the normal 401 path
+    }
+  }
+
   const headers: Record<string, string> = {};
   if (body !== undefined) headers["Content-Type"] = "application/json";
   if (isOrgScoped(path)) {
@@ -120,25 +187,16 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
   if (!response.ok) {
     // Credential-entry endpoints must surface their own 401/409 to the form
     // instead of triggering a refresh-and-redirect cycle.
-    const isCredentialAttempt =
-      path.startsWith("/auth/login") ||
-      path.startsWith("/auth/mfa/login") ||
-      path.startsWith("/auth/register") ||
-      path.startsWith("/auth/password-reset/");
-    if (response.status === 401 && !retried && !isCredentialAttempt) {
+    if (response.status === 401 && !retried && !isCredentialAttempt(path)) {
       // Try one silent refresh (cookies), then replay the original request.
-      const refreshResponse = await fetch(`${API_BASE}/auth/refresh`, {
-        method: "POST",
-        credentials: "include",
-      });
-      if (refreshResponse.ok) {
+      if (await refreshSession()) {
         return request<T>(path, { ...options, retried: true });
       }
       redirectToLogin();
       throw new ApiError(401, "Session expired");
     }
     if (response.status === 401) {
-      if (!isCredentialAttempt) redirectToLogin();
+      if (!isCredentialAttempt(path)) redirectToLogin();
       throw await parseErrorBody(response);
     }
     throw await parseErrorBody(response);
@@ -149,6 +207,11 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
   }
 
   const payload = (await response.json()) as ApiResponse<T>;
+  if (path === "/auth/logout") {
+    if (typeof window !== "undefined") localStorage.removeItem(ACCESS_EXP_KEY);
+  } else if (path.startsWith("/auth/")) {
+    rememberToken(payload.data);
+  }
   return payload.data;
 }
 

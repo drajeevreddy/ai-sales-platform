@@ -389,6 +389,8 @@ export class AgentsService {
         type,
         name: AGENT_META[type].name,
         description: AGENT_META[type].description,
+        // The UI switch and toggle endpoint both depend on this flag.
+        enabled: !disabledTypes.has(type),
         status,
         executions: rows.length,
         successRate: rows.length ? Math.round((succeeded / rows.length) * 100) : null,
