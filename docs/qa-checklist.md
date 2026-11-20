@@ -89,38 +89,3 @@ browser and fixed:
 
 Final sweep after these fixes: **20 routes (including detail pages), 0
 JavaScript errors, 0 failed requests**; health/login/leads/SSE all OK.
-
-## Hallmark redesign — landing and dashboard (2026-11-20)
-
-**Picks** · Wayfind, dealt 2/3 (cool grey paper, blue-black ink, Chivo Mono,
-2px rules, cobalt live, amber only as a fill under ink). Landing shape: Station
-Sequence with a Stage hero showing a capture of the running dashboard. App
-screen: figures-and-funnel board inside the project's sidebar shell. Signature:
-the live overview board in the hero, framed in ink, no drawn browser chrome.
-
-**Before** · landing: 4 FAIL (button wrap at 320px, 162 words on one screen,
-text painted under an overlapping card, empty gradient picture) and 3 REFLEX.
-Dashboard: 2 FAIL (no focus ring, low-contrast field edge) and 2 REFLEX.
-
-**After** · landing `sloplint --render`: 0 FAIL, 0 REFLEX, 2 DISMISSED (40, 41:
-the rendered cobalt plate measures about 5.6:1 with near-white ink), 1 NOTE.
-Dashboard `--scope app`: 0 FAIL, 0 REFLEX, 0 WARN. Both swept at 320–1920px.
-
-**Changed copy** (tightened from facts already on the page, nothing added):
-- "Your sales funnel runs itself. You keep the controls." → "The funnel runs. You decide."
-- The three-sentence hero lede → "Lead generation, outreach, calls and CRM sync, with approvals and consent checks."
-- Four control descriptions shortened to one line each; the approval example "Robotics outreach — Q4" lost its dash.
-- "Free plan: 100 leads · 200 messages · 10 AI calls a month" → commas.
-
-**Kept** · every nav and register/login link, all section anchors, the pipeline
-diagram, the approval and consent records, the four agents, the integration
-groups, all four plan names and figures, and every dashboard data call.
-
-**System** · locked in `design.md`; tokens in `apps/web/src/app/tokens.css` and
-`apps/web/src/app/(app)/tokens.css`; stylesheet stamps in `hallmark.css` and
-`hallmark-app.css`. Before/after: `.hallmark/compare.html` (local QA artifact).
-
-**Material ask** · replace the two product captures in `apps/web/public/product/`
-with final screenshots after branding. The hero slot wants a 1440×900 overview
-board; the lower slot wants a workflow detail. No library photographs or
-invented numbers were placed.
