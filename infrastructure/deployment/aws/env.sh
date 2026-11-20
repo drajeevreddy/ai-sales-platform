@@ -65,7 +65,13 @@ default_subnet_ids() {
 }
 
 deployer_ip() {
-  curl -s --max-time 8 ifconfig.me || curl -s --max-time 8 checkip.amazonaws.com || echo ""
+  # IPv4 only: an IPv6 address from ifconfig.me would make the /32 ingress rule
+  # invalid and silently leave SSH closed on a fresh instance.
+  local ip=""
+  ip="$(curl -4 -s --max-time 8 https://checkip.amazonaws.com || true)"
+  [[ "$ip" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]] || ip="$(curl -4 -s --max-time 8 https://ifconfig.me || true)"
+  [[ "$ip" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]] || ip=""
+  echo "$ip"
 }
 
 save_secret() {
