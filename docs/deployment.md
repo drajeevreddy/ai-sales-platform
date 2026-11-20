@@ -144,3 +144,17 @@ to HTTPS, and restart `aisales-api`. The public IP is ephemeral (no Elastic IP).
 Redeploy after code changes: `bash deploy-app.sh` from
 `infrastructure/deployment/aws` (secrets and DB state are preserved; services
 are restarted). Stop all charges with `bash teardown.sh`.
+
+### Incident note — stale Next.js process after redeploy (2026-11-20)
+
+Browsers reported `ChunkLoadError` and 404s for `/_next/static/chunks/*` after
+several redeploys. Cause: `deploy-app.sh` replaced `/opt/app/apps/web` on each
+run but `systemctl enable --now` did not restart the already-running Next.js
+process, so its working directory was `(deleted)` and its static-file handler
+could not resolve newly built chunks. Fixed by always calling `systemctl
+restart aisales-api` / `aisales-web` after each build, adding explicit build
+artifact checks, and making nginx the default server on IPv4 **and** IPv6 (the
+stock nginx.conf server previously answered IPv6 requests from its own empty
+root). After the fix, every chunk referenced by the live dashboard HTML returns
+200 and the dashboard, login, leads and SSE flows all pass again. If you ever
+see this symptom, `sudo systemctl restart aisales-web` is the immediate remedy.

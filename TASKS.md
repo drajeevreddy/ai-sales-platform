@@ -512,3 +512,13 @@ Add a dated entry after each engineering session:
     legal review and penetration test are still launch blockers.
 - Next tasks: attach a domain + TLS and flip COOKIE_SECURE=true; off-site RDS
   backups and alert routing; legal sign-off; teardown when no longer needed.
+
+#### 2026-11-20 follow-up — ChunkLoadError on the live site
+- Symptom: browser 404s for `/_next/static/chunks/590-*.js` and `5373-*.js`.
+- Root causes: (1) a redeploy replaced the web directory while the old Next.js
+  process kept running with cwd `(deleted)` (systemd `enable --now` is a no-op
+  for running services); (2) the stock nginx.conf server answered IPv6 requests
+  from its empty root instead of proxying to Next.
+- Fix: deploy kit now always restarts both services, verifies build artifacts,
+  and binds nginx as default server on IPv4 + IPv6. Live web service restarted;
+  all dashboard chunks return 200 and login/leads/SSE re-verified.
