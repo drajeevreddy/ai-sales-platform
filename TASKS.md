@@ -522,3 +522,22 @@ Add a dated entry after each engineering session:
 - Fix: deploy kit now always restarts both services, verifies build artifacts,
   and binds nginx as default server on IPv4 + IPv6. Live web service restarted;
   all dashboard chunks return 200 and login/leads/SSE re-verified.
+
+### 2026-11-20 — Session 7 (full web QA of the live deployment)
+- Completed:
+  - Browser-driven QA of every route (16 top-level pages, 3 detail pages,
+    onboarding and auth forms), all settings tabs, team dialogs and topbar
+    menus against the live AWS deployment via an SSH tunnel.
+  - Fixed all runtime/functional defects found: paginated `/leads` envelope on
+    the Agents page; score-breakdown derivation on lead detail; call/workflow
+    detail field mismatches and object-as-React-child crashes; percentage
+    formatting (5000% reply rate); numeric query-param coercion for all
+    paginated endpoints (new `pagination.e2e-spec.ts`); added an app icon.
+  - Redeployed all fixes; live verification: 0 JS errors, 0 failed requests,
+    health/login/leads/SSE all OK. CI green.
+- Tests/checks: 89 e2e + 17 unit + 93 Python; typecheck, lint, build clean.
+- Evidence/checklist: `docs/qa-checklist.md`.
+- Known issues: HTTP-only host (no TLS); legal review/penetration test remain
+  external launch blockers.
+- Next tasks: attach a domain + TLS (flip COOKIE_SECURE=true), off-site backups
+  and alert routing, legal sign-off, teardown when no longer needed.

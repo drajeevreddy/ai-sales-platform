@@ -19,6 +19,7 @@ go-ahead.
 | Analytics from persisted data | PASS | analytics module tests; no fabricated metrics |
 | Server-side plan limits | PASS | billing/usage tests |
 | CI (lint, typecheck, build, tests, RLS) | PASS | GitHub Actions green on `main` |
+| Browser QA of every live route/interaction | PASS | `docs/qa-checklist.md` — 0 JS errors, 0 failed requests |
 | Load & failure-recovery | SEE `load-tests/README.md` | k6 run recorded (10→50 VUs); thresholds result documented there |
 | Metrics + alert rules | PASS (local) | `infrastructure/monitoring` validated with `promtool` (6 rules) |
 | Backup & restore drill | SEE `docs/deployment.md` | `pnpm db:backup` / `pnpm db:restore`, drill result recorded there |

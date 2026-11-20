@@ -173,7 +173,7 @@ durable orchestration with approvals/timers/recovery, server-side billing limits
 analytics, integrations vault with OmniDimension, data export + scheduled deletion,
 real-time SSE updates, Prometheus metrics with request correlation, landing page,
 dashboard, Prometheus alerts/Grafana dashboard, backup/restore tooling and secret
-rotation. Test suite: 79 e2e + 17 unit + 93 Python (incl. AI evaluation harness).
+rotation. Test suite: 89 e2e + 17 unit + 93 Python (incl. AI evaluation harness).
 Load test: 9,989 requests at 10–50 VUs, 0% failures, p95 68 ms (local; see
 `infrastructure/load-tests/README.md`).
 
