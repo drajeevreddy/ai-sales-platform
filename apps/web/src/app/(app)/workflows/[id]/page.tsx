@@ -16,7 +16,7 @@ import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { ApiError, api } from "@/lib/api";
 import { usePermissions } from "@/lib/use-permissions";
 import type { WorkflowDetail } from "@/lib/types";
-import { formatDate, formatTime, titleCase } from "@/lib/utils";
+import { formatDate, formatTime, titleCase, toDisplayText } from "@/lib/utils";
 
 function statusVariant(status: string): "success" | "warning" | "destructive" | "info" | "secondary" {
   if (status === "COMPLETED") return "success";
@@ -156,19 +156,21 @@ export default function WorkflowDetailPage() {
                   <span
                     aria-hidden="true"
                     className={`absolute -left-[21px] top-1.5 size-2.5 rounded-full ${
-                      event.status === "COMPLETED"
-                        ? "bg-primary"
-                        : event.status === "FAILED"
-                          ? "bg-destructive"
+                      event.type.includes("FAILED") || event.type === "ERROR"
+                        ? "bg-destructive"
+                        : event.type.includes("COMPLETED")
+                          ? "bg-primary"
                           : "bg-muted-foreground"
                     }`}
                   />
-                  <p className="text-sm font-medium">{titleCase(event.step)}</p>
-                  <p className="text-xs text-muted-foreground">
-                    {titleCase(event.status)} · {formatDate(event.occurredAt)}
+                  <p className="text-sm font-medium">
+                    {titleCase(event.step ?? event.type)}
                   </p>
-                  {event.detail ? (
-                    <p className="mt-1 text-sm">{event.detail}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {titleCase(event.type)} · {formatDate(event.createdAt)}
+                  </p>
+                  {toDisplayText(event.detail) ? (
+                    <p className="mt-1 text-sm">{toDisplayText(event.detail)}</p>
                   ) : null}
                 </li>
               ))}
@@ -193,10 +195,14 @@ export default function WorkflowDetailPage() {
                   key={timer.id}
                   className="flex items-center justify-between rounded-md border p-3"
                 >
-                  <span>{timer.step ? titleCase(timer.step) : "Timer"}</span>
+                  <span>
+                    {timer.payload?.resumeStep
+                      ? titleCase(timer.payload.resumeStep)
+                      : "Timer"}
+                  </span>
                   <span className="text-muted-foreground">
-                    {timer.fired ? "Fired" : "Due"} {formatDate(timer.dueAt)} ·{" "}
-                    {formatTime(timer.dueAt)}
+                    {timer.firedAt ? "Fired" : timer.cancelledAt ? "Cancelled" : "Due"}{" "}
+                    {formatDate(timer.fireAt)} · {formatTime(timer.fireAt)}
                   </span>
                 </li>
               ))}

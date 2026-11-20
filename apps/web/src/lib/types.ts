@@ -125,6 +125,14 @@ export interface LeadActivity {
   createdAt: string;
 }
 
+export interface LeadScore {
+  id: string;
+  total: number;
+  breakdown: Record<string, number>;
+  version: number;
+  createdAt: string;
+}
+
 export interface LeadDetail extends LeadCard {
   phone: string | null;
   jobTitle: string | null;
@@ -134,6 +142,8 @@ export interface LeadDetail extends LeadCard {
   assignedUserId: string | null;
   company: unknown;
   activities: LeadActivity[];
+  /** The API returns score records; the UI derives `scoreBreakdown` from them. */
+  scores: LeadScore[];
   scoreBreakdown: ScoreBreakdownEntry[];
 }
 
@@ -252,20 +262,23 @@ export interface CallCard {
 export interface CallEvent {
   id: string;
   type: string;
-  detail: string | null;
+  detail: unknown;
   occurredAt: string;
 }
 
 export interface CallQualification {
-  summary: string | null;
+  intent: string | null;
+  budget: string | null;
+  timeline: string | null;
   answers: unknown;
-  score: number | null;
-  recommendedAction: string | null;
 }
 
 export interface CallDetail extends CallCard {
   transcript: string | null;
   events: CallEvent[];
+  /** Raw API fields, normalised into the fields above by the detail page. */
+  callEvents?: CallEvent[];
+  qualificationResults?: CallQualification[];
   qualification: CallQualification | null;
   handoffAt: string | null;
 }
@@ -361,17 +374,18 @@ export interface WorkflowCard {
 
 export interface WorkflowEvent {
   id: string;
-  step: string;
-  status: string;
-  detail: string | null;
-  occurredAt: string;
+  type: string;
+  step: string | null;
+  detail: unknown;
+  createdAt: string;
 }
 
 export interface WorkflowTimer {
   id: string;
-  dueAt: string;
-  step: string | null;
-  fired: boolean;
+  fireAt: string;
+  payload: { resumeStep?: string } | null;
+  firedAt: string | null;
+  cancelledAt: string | null;
 }
 
 export interface WorkflowDetail extends WorkflowCard {

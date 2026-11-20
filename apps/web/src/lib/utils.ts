@@ -41,9 +41,23 @@ export function formatNumber(value: number | null | undefined): string {
   return new Intl.NumberFormat().format(value);
 }
 
+/** Some API event `detail` fields are JSON objects, not strings. React cannot
+ *  render an object as a child, so always pass it through this helper first. */
+export function toDisplayText(value: unknown): string | null {
+  if (value === null || value === undefined || value === "") return null;
+  if (typeof value === "string") return value;
+  if (typeof value === "number" || typeof value === "boolean") return String(value);
+  try {
+    return JSON.stringify(value);
+  } catch {
+    return String(value);
+  }
+}
+
+/** API rate fields are already percentages (0–100), not 0–1 ratios. */
 export function formatPercent(value: number | null | undefined): string {
   if (value === null || value === undefined || Number.isNaN(value)) return "—";
-  return `${(value * 100).toFixed(value >= 0 && value <= 1 ? 1 : 0)}%`;
+  return `${value.toFixed(Number.isInteger(value) ? 0 : 1)}%`;
 }
 
 export function formatDuration(seconds: number | null | undefined): string {

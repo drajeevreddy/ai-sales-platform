@@ -130,6 +130,23 @@ export default function LeadDetailPage() {
   const [assignUser, setAssignUser] = React.useState("");
 
   const data = lead.data;
+  // The API returns score records (`scores[0].breakdown` is a factor→points
+  // map); render it in the shape the UI has always used.
+  const SCORE_MAX: Record<string, number> = {
+    industry: 25,
+    location: 15,
+    size: 15,
+    businessFit: 20,
+    engagement: 15,
+    dataQuality: 10,
+  };
+  const scoreBreakdown = Object.entries(data?.scores?.[0]?.breakdown ?? {}).map(
+    ([factor, points]) => ({
+      factor,
+      points,
+      maxPoints: SCORE_MAX[factor] ?? 25,
+    }),
+  );
   if (!data) return null;
 
   if (lead.isPending) {
@@ -247,12 +264,12 @@ export default function LeadDetailPage() {
             <CardTitle className="text-base">Score breakdown</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
-            {data.scoreBreakdown.length === 0 ? (
+            {scoreBreakdown.length === 0 ? (
               <p className="py-4 text-center text-sm text-muted-foreground">
                 Not qualified yet. Run “Qualify” to compute the score.
               </p>
             ) : (
-              data.scoreBreakdown.map((entry) => (
+              scoreBreakdown.map((entry) => (
                 <div key={entry.factor}>
                   <div className="mb-1 flex justify-between text-sm">
                     <span>{titleCase(entry.factor)}</span>

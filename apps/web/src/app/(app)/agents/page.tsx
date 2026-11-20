@@ -23,6 +23,7 @@ import { Select } from "@/components/ui/select";
 import { ApiError, api } from "@/lib/api";
 import { usePermissions } from "@/lib/use-permissions";
 import type { AgentCard, LeadCard } from "@/lib/types";
+import type { Paginated } from "@/lib/types";
 import { formatDate, formatNumber, formatPercent } from "@/lib/utils";
 
 export default function AgentsPage() {
@@ -36,10 +37,16 @@ export default function AgentsPage() {
     queryFn: () => api.get<AgentCard[]>("/agents"),
   });
 
-  const leads = useQuery<LeadCard[]>({
+  // /leads returns a Paginated envelope, not a bare array. Treating it as an
+  // array made this page crash with "map is not a function".
+  const leads = useQuery<Paginated<LeadCard>>({
     queryKey: ["leads", "for-run-picker"],
     queryFn: () =>
-      api.get("/leads", { page: 1, pageSize: 50, sort: "created_desc" }),
+      api.get<Paginated<LeadCard>>("/leads", {
+        page: 1,
+        pageSize: 50,
+        sort: "created_desc",
+      }),
     enabled: canRun,
   });
 
@@ -165,7 +172,7 @@ export default function AgentsPage() {
                       title="Optionally target a specific lead"
                     >
                       <option value="">General run</option>
-                      {(leads.data ?? []).map((lead) => (
+                      {(leads.data?.items ?? []).map((lead) => (
                         <option key={lead.id} value={lead.id}>
                           {lead.companyName}
                         </option>

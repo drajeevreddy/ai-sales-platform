@@ -16,7 +16,7 @@ import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { ApiError, api } from "@/lib/api";
 import { usePermissions } from "@/lib/use-permissions";
 import type { CallDetail } from "@/lib/types";
-import { formatDate, formatDuration, titleCase } from "@/lib/utils";
+import { formatDate, formatDuration, titleCase, toDisplayText } from "@/lib/utils";
 
 export default function CallDetailPage() {
   const params = useParams<{ id: string }>();
@@ -27,7 +27,16 @@ export default function CallDetailPage() {
 
   const call = useQuery<CallDetail>({
     queryKey: ["call", id],
-    queryFn: () => api.get<CallDetail>(`/calls/${id}`),
+    queryFn: async () => {
+      const raw = await api.get<CallDetail>(`/calls/${id}`);
+      // The API uses callEvents / qualificationResults; normalise them here so
+      // the rest of the page can use the stable CallDetail shape.
+      return {
+        ...raw,
+        events: raw.callEvents ?? [],
+        qualification: raw.qualificationResults?.[0] ?? null,
+      };
+    },
     enabled: id.length > 0,
   });
 
@@ -138,16 +147,16 @@ export default function CallDetailPage() {
             {data.qualification ? (
               <>
                 <p>
-                  <span className="text-muted-foreground">Summary:</span>{" "}
-                  {data.qualification.summary ?? "—"}
+                  <span className="text-muted-foreground">Intent:</span>{" "}
+                  {data.qualification.intent ?? "—"}
                 </p>
                 <p>
-                  <span className="text-muted-foreground">Recommended action:</span>{" "}
-                  {data.qualification.recommendedAction ?? "—"}
+                  <span className="text-muted-foreground">Budget:</span>{" "}
+                  {data.qualification.budget ?? "—"}
                 </p>
                 <p>
-                  <span className="text-muted-foreground">Score:</span>{" "}
-                  {data.qualification.score ?? "—"}
+                  <span className="text-muted-foreground">Timeline:</span>{" "}
+                  {data.qualification.timeline ?? "—"}
                 </p>
                 {data.qualification.answers ? (
                   <pre className="max-h-40 overflow-auto rounded-md bg-muted p-3 text-xs">
@@ -181,8 +190,10 @@ export default function CallDetailPage() {
                     <span aria-hidden="true" className="mt-1.5 size-2 shrink-0 rounded-full bg-primary" />
                     <div>
                       <p>{titleCase(event.type)}</p>
-                      {event.detail ? (
-                        <p className="text-xs text-muted-foreground">{event.detail}</p>
+                      {toDisplayText(event.detail) ? (
+                        <p className="text-xs text-muted-foreground">
+                          {toDisplayText(event.detail)}
+                        </p>
                       ) : null}
                       <p className="text-xs text-muted-foreground">
                         {formatDate(event.occurredAt)}
