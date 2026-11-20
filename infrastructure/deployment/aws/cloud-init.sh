@@ -29,6 +29,7 @@ npm install -g pnpm@12
 cat > /etc/nginx/conf.d/aisales.conf <<'NGINX'
 server {
     listen 80 default_server;
+    listen [::]:80 default_server;
     server_name _;
     client_max_body_size 12m;
 
