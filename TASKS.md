@@ -541,3 +541,19 @@ Add a dated entry after each engineering session:
   external launch blockers.
 - Next tasks: attach a domain + TLS (flip COOKIE_SECURE=true), off-site backups
   and alert routing, legal sign-off, teardown when no longer needed.
+
+### 2026-11-20 — Session 8 (switch/session/null-lead fixes)
+- Completed:
+  - Agent cards now include a truthful `enabled` flag; the Agents page updates
+    the query cache optimistically so the switch animates immediately and rolls
+    back on API failure (`agents.e2e-spec.ts` added).
+  - Proactive access-token refresh 60 s before `exp` (decoded from login and
+    refresh responses), removing avoidable `/auth/me` 401s in the browser.
+  - Voice-call list/detail render "Lead removed" when a call's lead is null.
+- Verification: 20 live routes swept with a browser console-error collector —
+  0 JS errors, 0 failed requests. Switch toggle and forced-near-expiry refresh
+  verified explicitly. Tests: 90 e2e + 17 unit + 93 Python; typecheck/lint/build
+  clean. CI green on `main`.
+- Evidence: `docs/qa-checklist.md`.
+- Next tasks unchanged: domain + TLS (flip COOKIE_SECURE), off-site backups and
+  alert routing, legal sign-off, teardown when no longer needed.

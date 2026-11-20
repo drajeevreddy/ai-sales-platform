@@ -65,3 +65,27 @@ agent-browser open http://localhost:18080/login
 
 For a code change, repeat after each `bash deploy-app.sh` — the kit now
 restarts both services and verifies build artifacts before starting them.
+
+## Second pass — switches, session 401s and null leads (2026-11-20)
+
+Additional issues reported after the first pass, all reproduced in the live
+browser and fixed:
+
+- **Agent switches never changed appearance**: `/agents` API cards had no
+  `enabled` field, so `checked` was `undefined` (no `aria-checked`, no knob
+  movement). The API now returns a truthful boolean, and the web mutation
+  updates the React Query cache optimistically so the 0.15 s transition plays
+  immediately and rolls back on failure. Verified: `aria-checked` flips
+  true→false→true on click and the knob class changes `translate-x-4` ↔
+  `translate-x-0`.
+- **`GET /auth/me` 401 in the console**: the access token expired and the
+  client only refreshed after the 401. The client now decodes the token's
+  `exp` from login/refresh responses and proactively calls `/auth/refresh`
+  60 s before expiry. Verified by setting the stored expiry to +5 s and
+  reloading: `POST /auth/refresh 200` then `GET /auth/me 200`, with no 401.
+- **`/voice-calls` crashed** with "Cannot read properties of undefined
+  (reading 'contactName')" when a call's lead had been removed (`lead: null`).
+  Both list and detail pages now render "Lead removed" for null/string leads.
+
+Final sweep after these fixes: **20 routes (including detail pages), 0
+JavaScript errors, 0 failed requests**; health/login/leads/SSE all OK.
