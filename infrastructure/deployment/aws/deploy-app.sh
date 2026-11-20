@@ -34,6 +34,7 @@ tar --exclude='node_modules' --exclude='.next' --exclude='.env' \
     --exclude='dist' --exclude='.impeccable' --exclude='.turbo' \
     --exclude='coverage' --exclude='.pytest_cache' --exclude='.venv' \
     --exclude='__pycache__' --exclude='.ruff_cache' --exclude='.mypy_cache' \
+    --exclude='*.tsbuildinfo' \
     -czf "$TARBALL" \
     apps packages database docs infrastructure/deployment/aws \
     AGENTS.md ARCHITECTURE.md TASKS.md README.md package.json \
@@ -69,6 +70,9 @@ sudo rm -rf /opt/apps /opt/packages /opt/database /opt/docs /opt/infrastructure 
   /opt/eslint.config.mjs /opt/.prettierrc
 sudo rm -rf /opt/app/apps /opt/app/packages /opt/app/database /opt/app/docs /opt/app/infrastructure
 sudo tar -xzf /tmp/app.tar.gz -C /opt/app
+# Never trust local incremental-build caches: with a stale .tsbuildinfo, nest
+# build can skip emitting dist entirely and the API service then cannot start.
+find /opt/app -name '*.tsbuildinfo' -delete
 sudo chown -R ec2-user:ec2-user /opt/app
 cd /opt/app
 # Regenerating these on every redeploy would silently revoke every session and
@@ -148,6 +152,10 @@ pnpm --filter @platform/api build
 echo "==> build: web"
 cd apps/web
 NODE_OPTIONS="--max-old-space-size=1400" pnpm exec next build 2>&1 | tail -3
+cd /opt/app
+test -f apps/api/dist/main.js || { echo "API build did not emit dist/main.js" >&2; exit 1; }
+test -f apps/web/.next/BUILD_ID || { echo "Web build did not emit .next/BUILD_ID" >&2; exit 1; }
+echo "==> build artifacts verified"
 REMOTE_BUILD
 
 # ---------------------------------------------------------------------------
