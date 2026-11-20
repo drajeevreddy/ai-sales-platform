@@ -138,7 +138,7 @@ set -euo pipefail
 cd /opt/app
 pnpm install --frozen-lockfile 2>&1 | tail -2
 echo "==> build: prisma generate"
-pnpm --filter @platform/db exec prisma generate --schema=packages/db/prisma/schema.prisma 2>&1 | tail -1
+pnpm --filter @platform/db exec prisma generate --schema=prisma/schema.prisma 2>&1 | tail -1
 echo "==> build: packages"
 pnpm --filter @platform/db build
 pnpm --filter @platform/config build
@@ -158,7 +158,7 @@ $SSH "$REMOTE" bash -s <<'REMOTE_DB2'
 set -euo pipefail
 cd /opt/app
 set -a; source .env; set +a
-pnpm --filter @platform/db exec prisma migrate deploy --schema=packages/db/prisma/schema.prisma 2>&1 | tail -2
+pnpm --filter @platform/db exec prisma migrate deploy --schema=prisma/schema.prisma 2>&1 | tail -2
 DATABASE_RLS_URL="$DATABASE_URL" bash packages/db/scripts/apply-rls.sh 2>&1 | tail -1
 bash packages/db/scripts/verify-rls.sh 2>&1 | tail -1
 REMOTE_DB2
