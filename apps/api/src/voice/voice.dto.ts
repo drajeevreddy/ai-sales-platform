@@ -1,3 +1,4 @@
+import { Type } from "class-transformer";
 import { IsIn, IsInt, IsObject, IsOptional, IsString, MaxLength, Min, MinLength } from "class-validator";
 
 export class UpdateVoiceAgentDto {
@@ -16,8 +17,8 @@ export class CallDto {
 
 export class ListCallsQueryDto {
   @IsOptional() @IsIn(["INITIATED", "RINGING", "IN_PROGRESS", "COMPLETED", "NO_ANSWER", "BUSY", "FAILED", "CANCELLED"]) status?: string;
-  @IsOptional() @IsInt() @Min(1) page?: number;
-  @IsOptional() @IsInt() @Min(1) pageSize?: number;
+  @IsOptional() @Type(() => Number) @IsInt() @Min(1) page?: number;
+  @IsOptional() @Type(() => Number) @IsInt() @Min(1) pageSize?: number;
 }
 
 export class AvailabilityQueryDto {
@@ -36,6 +37,6 @@ export class BookMeetingDto {
 export class MeetingsQueryDto {
   @IsOptional() @IsString() from?: string;
   @IsOptional() @IsString() to?: string;
-  @IsOptional() @IsInt() @Min(1) page?: number;
-  @IsOptional() @IsInt() @Min(1) pageSize?: number;
+  @IsOptional() @Type(() => Number) @IsInt() @Min(1) page?: number;
+  @IsOptional() @Type(() => Number) @IsInt() @Min(1) pageSize?: number;
 }

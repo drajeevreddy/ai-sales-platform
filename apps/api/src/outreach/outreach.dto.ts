@@ -1,4 +1,5 @@
 
+import { Type } from "class-transformer";
 import {
   IsArray, IsEmail, IsIn, IsInt, IsObject, IsOptional, IsString, Max, MaxLength, Min, MinLength,
 } from "class-validator";
@@ -28,8 +29,8 @@ export class ListConversationsQueryDto {
   @IsOptional() @IsIn(["EMAIL", "WHATSAPP", "SMS", "VOICE"]) channel?: string;
   @IsOptional() @IsIn(["OPEN", "CLOSED", "HANDOFF"]) status?: string;
   @IsOptional() @IsString() @MaxLength(100) q?: string;
-  @IsOptional() @IsInt() @Min(1) page?: number;
-  @IsOptional() @IsInt() @Min(1) pageSize?: number;
+  @IsOptional() @Type(() => Number) @IsInt() @Min(1) page?: number;
+  @IsOptional() @Type(() => Number) @IsInt() @Min(1) pageSize?: number;
 }
 
 export class ManualMessageDto {

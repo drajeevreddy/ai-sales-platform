@@ -1,4 +1,5 @@
-import { IsEmail, IsIn, IsOptional, IsString, MaxLength, MinLength } from "class-validator";
+import { Type } from "class-transformer";
+import { IsEmail, IsIn, IsInt, IsOptional, IsString, MaxLength, Min, MinLength } from "class-validator";
 import { MEMBER_ROLES } from "@platform/config";
 
 export class CreateOrganisationDto {
@@ -29,10 +30,10 @@ export class AcceptInvitationDto {
 
 export class ListAuditQueryDto {
   @IsOptional()
-  page?: number = 1;
+  @IsOptional() @Type(() => Number) @IsInt() @Min(1) page?: number = 1;
 
   @IsOptional()
-  pageSize?: number = 25;
+  @IsOptional() @Type(() => Number) @IsInt() @Min(1) pageSize?: number = 25;
 }
 
 export class DeleteOrganisationDto {

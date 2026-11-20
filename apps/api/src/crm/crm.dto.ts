@@ -1,4 +1,5 @@
 
+import { Type } from "class-transformer";
 import { IsIn, IsInt, IsNumber, IsObject, IsOptional, IsString, MaxLength, Min, MinLength } from "class-validator";
 
 export type ConflictResolution = "PLATFORM_WINS" | "CRM_WINS" | "LAST_WRITE_WINS" | "MANUAL";
@@ -15,8 +16,8 @@ export class SyncDto {
 
 export class SyncJobsQueryDto {
   @IsOptional() @IsIn(["PENDING", "RUNNING", "SUCCEEDED", "FAILED", "PARTIAL", "CONFLICT"]) status?: string;
-  @IsOptional() @IsInt() @Min(1) page?: number;
-  @IsOptional() @IsInt() @Min(1) pageSize?: number;
+  @IsOptional() @Type(() => Number) @IsInt() @Min(1) page?: number;
+  @IsOptional() @Type(() => Number) @IsInt() @Min(1) pageSize?: number;
 }
 
 export class ExternalRecordsQueryDto {

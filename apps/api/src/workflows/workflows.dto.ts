@@ -1,3 +1,4 @@
+import { Type } from "class-transformer";
 import { IsIn, IsInt, IsOptional, IsString, MaxLength, Min } from "class-validator";
 
 export class StartFunnelDto {
@@ -11,6 +12,6 @@ export class DecideDto {
 
 export class ListWorkflowsQueryDto {
   @IsOptional() @IsIn(["RUNNING", "WAITING_APPROVAL", "WAITING_EVENT", "WAITING_TIMER", "PAUSED", "COMPLETED", "FAILED", "CANCELLED"]) status?: string;
-  @IsOptional() @IsInt() @Min(1) page?: number;
-  @IsOptional() @IsInt() @Min(1) pageSize?: number;
+  @IsOptional() @Type(() => Number) @IsInt() @Min(1) page?: number;
+  @IsOptional() @Type(() => Number) @IsInt() @Min(1) pageSize?: number;
 }
