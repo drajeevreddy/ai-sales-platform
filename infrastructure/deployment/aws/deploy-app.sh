@@ -202,8 +202,11 @@ sudo systemctl enable --now aisales-purge.timer
 sudo systemctl reload nginx
 sleep 4
 echo "api: $(curl -s http://localhost:4000/api/v1/health || true)"
-echo "web: $(curl -s -o /dev/null -w '%{http_code}' http://localhost/ || true)"
+echo "web: $(curl -s -o /dev/null -w '%{http_code}' http://localhost:3000/ || true)"
 echo "ready: $(curl -s http://localhost:4000/api/v1/health/ready || true)"
+# nginx itself answers :80 even when its upstream is down, so check upstreams.
+curl -fsS http://localhost:4000/api/v1/health/ready >/dev/null
+curl -fsS -o /dev/null http://localhost:3000/
 REMOTE_SERVICES
 
 cat <<EOF
