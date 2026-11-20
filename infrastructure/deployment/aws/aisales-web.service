@@ -8,6 +8,9 @@ User=ec2-user
 WorkingDirectory=/opt/app/apps/web
 EnvironmentFile=/opt/app/.env
 Environment=NODE_ENV=production
+# .env sets PORT=4000 for the API; Next.js also reads PORT, so override it here
+# to keep the web server on :3000 (nginx proxies there and the API owns :4000).
+Environment=PORT=3000
 Environment=API_ORIGIN=http://localhost:4000
 Environment=PATH=/usr/local/bin:/usr/bin:/bin
 ExecStart=/bin/bash -lc 'pnpm start'
