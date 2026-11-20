@@ -250,7 +250,7 @@ export interface VoiceAgentConfig {
 
 export interface CallCard {
   id: string;
-  lead: { id: string; contactName: string | null; companyName: string } | string;
+  lead: { id: string; contactName: string | null; companyName: string } | string | null;
   status: string;
   outcome: string | null;
   durationSec: number | null;

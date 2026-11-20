@@ -76,8 +76,8 @@ export default function VoiceCallsPage() {
   });
 
   function leadLabel(lead: CallCard["lead"]): string {
-    if (typeof lead === "string") return "Lead removed";
-    return lead.contactName ?? lead.companyName;
+    if (!lead || typeof lead === "string") return "Lead removed";
+    return lead.contactName ?? lead.companyName ?? "Unknown lead";
   }
 
   const pageCount = calls.data?.pageCount ?? 1;

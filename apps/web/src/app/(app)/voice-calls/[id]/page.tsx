@@ -80,7 +80,9 @@ export default function CallDetailPage() {
   }
 
   const leadLabel =
-    typeof data.lead === "string" ? "Lead removed" : (data.lead.contactName ?? data.lead.companyName);
+    !data.lead || typeof data.lead === "string"
+    ? "Lead removed"
+    : (data.lead.contactName ?? data.lead.companyName ?? "Unknown lead");
 
   return (
     <div className="space-y-6">
