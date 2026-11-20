@@ -30,7 +30,7 @@ go-ahead.
 | Email delivery | BLOCKED | Needs an email provider; reset tokens are sandbox-only outside production |
 | Sentry / OpenTelemetry SDKs | NOT WIRED | Optional; request-id correlation is in place |
 | Legal / privacy review | BLOCKED | `docs/legal-review-pack.md` — no counsel sign-off obtained |
-| Staging / live deployment | BLOCKED | AWS account services not activated; deploy parked per operator |
+| Live free-tier deployment | PASS (HTTP) | `docs/deployment.md` — live at http://15.252.19.104, health/ready/login/SSE/metrics verified; TLS + staging still pending |
 | Penetration test | NOT DONE | External review required |
 
 ## Blocking gates for a public launch
@@ -38,7 +38,7 @@ go-ahead.
 1. Legal sign-off and published privacy/terms documents.
 2. Real provider credentials validated in a staging environment (sandbox stays
    labelled until then).
-3. A staging deploy with `METRICS_TOKEN`, alert routing, and backups configured.
+3. TLS on the live host (set `COOKIE_SECURE=true`) and a separate staging deploy with `METRICS_TOKEN`, alert routing, and off-site backups.
 4. Backup/restore drill repeated on the staging database (RDS snapshot).
 5. Named operator sign-off on `docs/threat-model.md` residual risks.
 

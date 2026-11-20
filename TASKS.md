@@ -251,7 +251,7 @@
 - [x] Configure CI/CD. (GitHub Actions: install, lint, typecheck, build, unit + e2e + Python)
 - [x] Document deployment and rollback. (infrastructure/deployment/aws + docs/deployment.md)
 - [x] Document provider credential setup. (integrations catalog + docs/api.md)
-- [~] Complete production readiness review. (`docs/production-readiness.md` written; sign-off blocked on legal, credentials and staging deploy)
+- [~] Complete production readiness review. (`docs/production-readiness.md` written; free-tier deploy live at http://15.252.19.104; legal sign-off, TLS and staging still pending)
 
 **Exit criteria:** Critical acceptance tests pass, security controls are verified, operational runbooks exist, and a release candidate is deployed to a staging environment.
 
@@ -483,3 +483,32 @@ Add a dated entry after each engineering session:
   named legal counsel and security reviewer for sign-off.
 - Next tasks: staging deploy (awaiting go-ahead), off-site backups + alert routing,
   legal review pack sign-off, penetration test.
+
+### 2026-11-20 — Session 6 (AWS free-tier deployment)
+- Completed:
+  - AWS account services were still not subscribed (OptInRequired); after the
+    operator activated EC2/RDS in the console, ran `setup-rds.sh` (private
+    `db.t3.micro` PostgreSQL + SGs), `setup-ec2.sh` (`t3.micro` + cloud-init),
+    and `DEMO_SEED=1 deploy-app.sh`.
+  - Live URL: **http://15.252.19.104** with labelled demo data
+    (`demo@aisales.test` / `Demo!Passphrase42`).
+  - Several deployment-kit defects were found and fixed during the rollout:
+    packaging ran from the wrong directory; .aws-secrets.env/*.pem were not
+    actually gitignored; SSH ingress used an IPv6 address for an IPv4 /32 rule;
+    RDS-role SQL was mangled by nested shell expansion; the archive was
+    extracted to `/opt` instead of `/opt/app`; stale `.tsbuildinfo` made nest
+    skip emitting `dist/main.js`; Next.js inherited `PORT=4000` from the API
+    env; `enable --now` did not restart already-running services on redeploy;
+    and `Secure` cookies were dropped over the HTTP-only deployment.
+- Verification:
+  - `/` 200, health + ready `{"status":"ok"}`, demo login 200, 6 demo leads,
+    SSE `200 text/event-stream`, metrics 401 without / 200 with token,
+    purge timer active, RLS coverage 39 tables, 7 migrations applied.
+  - `pnpm typecheck`, `pnpm lint`, unit tests clean after the code changes.
+- Known issues:
+  - HTTP-only deployment: `COOKIE_SECURE=false` until a domain + TLS is added.
+  - Public IP is ephemeral; no domain, Alertmanager, or off-site backups yet.
+  - This is a live free-tier instance, not a separate staging environment;
+    legal review and penetration test are still launch blockers.
+- Next tasks: attach a domain + TLS and flip COOKIE_SECURE=true; off-site RDS
+  backups and alert routing; legal sign-off; teardown when no longer needed.

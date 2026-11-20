@@ -108,3 +108,39 @@ and the full e2e suite against an ephemeral Postgres with the two DB roles provi
   configured. Load-test results, alerts and the local restore drill are documented in
   `infrastructure/load-tests`, `infrastructure/monitoring` and the TASKS.md session log.
 - Overall launch gates are tracked in `docs/production-readiness.md`.
+
+## Live deployment — 2026-11-20 (AWS free tier)
+
+Deployed from `main` with `bash setup-rds.sh`, `bash setup-ec2.sh`, then
+`DEMO_SEED=1 bash deploy-app.sh`.
+
+| Item | Value |
+| --- | --- |
+| Public URL | http://15.252.19.104 |
+| Demo login | `demo@aisales.test` / `Demo!Passphrase42` (clearly labelled DEMO DATA) |
+| Region | `ap-south-1` (default VPC) |
+| Database | RDS `aisales-pg`, `db.t3.micro`, PostgreSQL 18.3, 20 GB gp2, private, 1-day backups |
+| App host | EC2 `i-000e1a4e6f764a6c8`, `t3.micro`, Amazon Linux 2023 |
+| Security | app SG (SSH from deployer IP only, 80/443 open), RDS SG (5432 from app SG only) |
+| Services | `aisales-api`, `aisales-web`, `aisales-purge.timer` (all active) |
+| Secrets | generated on the instance in `/opt/app/.env` (mode 600); local copy in gitignored `infrastructure/deployment/aws/.aws-secrets.env` |
+
+Verification performed after deployment:
+
+- `GET /` → 200; `/api/v1/health` and `/api/v1/health/ready` → `{"status":"ok"}`.
+- Demo login → 200, org selected, `GET /leads?page=1&pageSize=5` → 200 with 6
+  labelled demo leads.
+- Auth cookies are httpOnly and sent over the live URL; SSE stream returns
+  `200 text/event-stream` with a cookie-authenticated request.
+- `/api/v1/metrics` → 401 without token, 200 with `Authorization: Bearer $METRICS_TOKEN`.
+- RLS coverage: 39 tenant tables; all 7 migrations applied.
+- Deletion-purge timer active.
+
+**Caveat:** this is HTTP-only (no domain/TLS). The kit sets `COOKIE_SECURE=false`
+in `/opt/app/.env` so browsers keep auth cookies over plain HTTP. After adding a
+domain and certbot, set it back to `true`, update `APP_BASE_URL`/`WEB_APP_ORIGIN`
+to HTTPS, and restart `aisales-api`. The public IP is ephemeral (no Elastic IP).
+
+Redeploy after code changes: `bash deploy-app.sh` from
+`infrastructure/deployment/aws` (secrets and DB state are preserved; services
+are restarted). Stop all charges with `bash teardown.sh`.

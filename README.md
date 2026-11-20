@@ -145,7 +145,9 @@ Docker Compose provisions PostgreSQL and Redis. Run the commands above; the API 
 stateless and all durable state lives in Postgres (workflows, timers, events).
 
 ### AWS free tier
-A complete, cost-guarded deployment kit lives in
+A live free-tier deployment is running at **http://15.252.19.104** (demo login:
+`demo@aisales.test` / `Demo!Passphrase42`, clearly labelled DEMO DATA). It is
+HTTP-only until a domain + TLS is attached. A complete, cost-guarded deployment kit lives in
 [`infrastructure/deployment/aws`](infrastructure/deployment/aws) — RDS db.t3.micro +
 EC2 t3.micro, nginx, systemd services, migrations + RLS, and a teardown script.
 
