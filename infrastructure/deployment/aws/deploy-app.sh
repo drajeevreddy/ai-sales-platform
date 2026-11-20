@@ -61,8 +61,14 @@ echo "==> Extracting and writing environment..."
 $SSH "$REMOTE" DB_MASTER_USER="$DB_MASTER_USER" DB_MAIN_DB="$DB_MAIN_DB" DB_PASSWORD="$DB_PASSWORD" DB_ENDPOINT="$DB_ENDPOINT" EC2_PUBLIC_IP="$EC2_PUBLIC_IP" APP_USER_PASSWORD="$APP_USER_PASSWORD" bash -s <<'REMOTE_SETUP'
 set -euo pipefail
 sudo mkdir -p /opt/app
+# Older kit versions extracted into /opt; remove those strays so pnpm resolves
+# the workspace from /opt/app (and cannot try to write /opt/node_modules).
+sudo rm -rf /opt/apps /opt/packages /opt/database /opt/docs /opt/infrastructure \
+  /opt/AGENTS.md /opt/ARCHITECTURE.md /opt/TASKS.md /opt/README.md /opt/package.json \
+  /opt/pnpm-workspace.yaml /opt/pnpm-lock.yaml /opt/tsconfig.base.json /opt/.env.example \
+  /opt/eslint.config.mjs /opt/.prettierrc
 sudo rm -rf /opt/app/apps /opt/app/packages /opt/app/database /opt/app/docs /opt/app/infrastructure
-sudo tar -xzf /tmp/app.tar.gz -C /opt
+sudo tar -xzf /tmp/app.tar.gz -C /opt/app
 sudo chown -R ec2-user:ec2-user /opt/app
 cd /opt/app
 # Regenerating these on every redeploy would silently revoke every session and
